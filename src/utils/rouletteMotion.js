@@ -3,7 +3,7 @@
 const ACCEL_END = 0.12
 const CRUISE_END = 0.55
 const DECEL_SPAN = 1 - CRUISE_END
-const DECEL_INTEGRAL = 13 / 35
+const DECEL_INTEGRAL = 1 / 2
 const TOTAL_DISTANCE = ACCEL_END / 2 + (CRUISE_END - ACCEL_END) + DECEL_SPAN * DECEL_INTEGRAL
 
 function clamp01(value) {
@@ -22,9 +22,8 @@ export function reelTravelProgress(timeFraction) {
     distance = ACCEL_END / 2 + (t - ACCEL_END)
   } else {
     const u = (t - CRUISE_END) / DECEL_SPAN
-    // Integral of (1 - smoothstep(u))²; velocity reaches zero at t=1.
-    const tail = u - 2 * u ** 3 + u ** 4 + 1.8 * u ** 5 -
-      2 * u ** 6 + (4 / 7) * u ** 7
+    // Integral of 1 - smoothstep(u); smooth braking without stalling early.
+    const tail = u - u ** 3 + 0.5 * u ** 4
     distance = ACCEL_END / 2 + (CRUISE_END - ACCEL_END) + DECEL_SPAN * tail
   }
 
