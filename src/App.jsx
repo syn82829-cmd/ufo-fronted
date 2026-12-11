@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom"
 
 import Home from "./pages/Home"
 import DepositMenu from "./components/DepositMenu"
+import BottomNavigation from "./components/BottomNavigation"
 import { triggerHaptic } from "./utils/haptics"
 
 const Profile = lazy(() => import("./pages/Profile"))
@@ -184,6 +185,7 @@ function App() {
     <BrowserRouter>
       <ScrollToTop />
       <AppRoutes />
+      <BottomNavigation />
       <DepositMenu
         isOpen={isGlobalDepositOpen}
         onClose={() => setIsGlobalDepositOpen(false)}

@@ -47,6 +47,7 @@ function Crash() {
 
   const {
     crashState,
+    connectionStatus,
     livePlayers,
     crashHistory,
     profit,
@@ -135,11 +136,12 @@ function Crash() {
   const myBet = crashState?.myBet || null
   const cashedOutProfit = Number(profit || myBet?.profit || 0)
 
+  const isConnected = connectionStatus === "online" && Boolean(crashState?.roundId)
   const isWaiting = status === "waiting"
   const isFlying = status === "flying"
   const isCrashed = status === "crashed"
   const hasEnoughBalance = numericBet <= userBalance
-  const isInsufficientBalance = isWaiting && numericBet > 0 && !myBet && !hasEnoughBalance
+  const isInsufficientBalance = isConnected && isWaiting && numericBet > 0 && !myBet && !hasEnoughBalance
 
   const flightProgress = Math.min(Math.max(Math.log(Math.max(multiplier, 1)) / Math.log(7), 0), 1)
   const earlyPush = Math.sin((Math.PI / 2) * flightProgress)
@@ -161,8 +163,8 @@ function Crash() {
     "--moon-y": `${moonY}px`,
   }
 
-  const canPlaceBet = isWaiting && numericBet > 0 && hasEnoughBalance && !myBet && !isBetLoading && !isCashoutLoading
-  const canCashout = isFlying && myBet?.status === "active" && !isCashoutLoading
+  const canPlaceBet = isConnected && isWaiting && numericBet > 0 && hasEnoughBalance && !myBet && !isBetLoading && !isCashoutLoading
+  const canCashout = isConnected && isFlying && myBet?.status === "active" && !isCashoutLoading
 
   const handleBetFocus = () => {
     setIsBetInputFocused(true)
@@ -216,6 +218,7 @@ function Crash() {
   }
 
   const mainButtonContent = (() => {
+    if (!isConnected) return "Нет соединения"
     if (myBet && myBet.status === "cashed_out") {
       return (
         <span className="crash-cashout-profit-label">
@@ -297,6 +300,14 @@ function Crash() {
           </div>
         )}
 
+        {!isConnected && (
+          <div className="crash-connection-notice" role="status">
+            {connectionStatus === "connecting"
+              ? "Подключение к Rocket Crash…"
+              : "Rocket Crash временно недоступен. Переподключение…"}
+          </div>
+        )}
+
         <div className="crash-flight-zone">
           <div className={`crash-multiplier ${isCrashed ? "crashed" : ""}`}>x{multiplier.toFixed(2)}</div>
 
@@ -352,7 +363,7 @@ function Crash() {
                 onFocus={handleBetFocus}
                 onBlur={handleBetBlur}
                 onChange={handleBetChange}
-                disabled={!isWaiting || !!myBet || isBetLoading}
+                disabled={!isConnected || !isWaiting || !!myBet || isBetLoading}
                 placeholder="Ставка"
               />
             </div>

@@ -193,6 +193,12 @@ function Home() {
     }, duration + 100)
   }
 
+  useEffect(() => {
+    const handleHomeScrollTop = () => scrollHomeToTop()
+    window.addEventListener("ufo:home-scroll-top", handleHomeScrollTop)
+    return () => window.removeEventListener("ufo:home-scroll-top", handleHomeScrollTop)
+  }, [scrollHomeToTop])
+
   const visibleCases = useMemo(() => {
     return HOME_CASES_BY_FILTER[renderedCasesFilter] || HOME_CASES_BY_FILTER.expensive
   }, [renderedCasesFilter])
@@ -277,81 +283,6 @@ function Home() {
         ))}
       </div>
 
-      <div className="bottom-nav-shell">
-        <div
-          className={`bottom-nav ${
-            showScrollTop ? "bottom-nav-hidden" : ""
-          }`}
-        >
-          <div
-            className="nav-item"
-            onClick={() => {
-              triggerHaptic("light")
-              navigate("/bonus")
-            }}
-          >
-            <img src="/ui/cupnav.PNG" alt="" className="nav-icon" />
-            <span>Награды</span>
-          </div>
-
-          <div
-            className="nav-item"
-            onClick={() => {
-              triggerHaptic("light")
-              navigate("/giveaways")
-            }}
-          >
-            <img src="/ui/frnav.PNG" alt="" className="nav-icon" />
-            <span>Друзья</span>
-          </div>
-
-          <div className="nav-item active">
-            <img src="/ui/main.PNG" alt="" className="nav-icon" />
-            <span>Главная</span>
-          </div>
-        </div>
-
-        <div
-          className="floating-profile"
-          onClick={() => {
-            triggerHaptic("light")
-
-            if (showScrollTop) {
-              scrollHomeToTop()
-            } else {
-              navigate("/profile")
-            }
-          }}
-        >
-          <div
-            className={`profile-avatar-wrapper ${
-              showScrollTop ? "hidden" : ""
-            }`}
-          >
-            {user?.photoUrl ? (
-              <img
-                src={user.photoUrl}
-                alt={user.username}
-                className="floating-profile-image"
-                draggable={false}
-                referrerPolicy="no-referrer"
-              />
-            ) : (
-              <span className="floating-profile-fallback">
-                {(user?.username?.[0] || "G").toUpperCase()}
-              </span>
-            )}
-          </div>
-
-          <img
-            src="/ui/top.PNG"
-            alt=""
-            className={`scroll-top-icon ${
-              showScrollTop ? "visible" : ""
-            }`}
-          />
-        </div>
-      </div>
 
       <DepositMenu
         isOpen={isDepositOpen}

@@ -15,6 +15,7 @@ import { triggerHaptic } from "../utils/haptics"
 import useCaseAnimations from "../hooks/useCaseAnimations"
 import CaseHeader from "../components/case/CaseHeader"
 import CaseRoulette from "../components/case/CaseRoulette"
+import { centeredReelOffset, makeReelKeyframes } from "../utils/rouletteMotion"
 import CaseDropsGrid from "../components/case/CaseDropsGrid"
 import CaseResultModal from "../components/case/CaseResultModal"
 import CaseInfoBlock from "../components/case/CaseInfoBlock"
@@ -341,11 +342,12 @@ function CasePage() {
       imgRef.current?.getBoundingClientRect().width ||
       320
 
-    const approxStep = 160
+    const approxStep = 124
     const visible = Math.ceil(containerWidth / approxStep)
 
-    const winIndex = 52 + Math.floor(Math.random() * 8)
-    const totalItems = winIndex + visible + 72
+    // Fewer offscreen cards means less layout and paint work in WebViews.
+    const winIndex = 42 + Math.floor(Math.random() * 7)
+    const totalItems = winIndex + visible + 12
 
     const items = new Array(totalItems)
     for (let i = 0; i < totalItems; i++) {
@@ -356,13 +358,17 @@ function CasePage() {
       }
     }
 
-    if (items[winIndex - 1] === winnerId) items[winIndex - 1] = randDropId()
-    if (items[winIndex + 1] === winnerId) items[winIndex + 1] = randDropId()
+    const otherDrops = safeDrops.filter((drop) => drop.id !== winnerId)
+    const otherDropId = () =>
+      otherDrops[Math.floor(Math.random() * otherDrops.length)]?.id || winnerId
+
+    if (items[winIndex - 1] === winnerId) items[winIndex - 1] = otherDropId()
+    if (items[winIndex + 1] === winnerId) items[winIndex + 1] = otherDropId()
 
     pendingRef.current = {
       winner: winnerId,
       winIndex,
-      durationMs: 6400,
+      durationMs: 5400,
     }
 
     return items
@@ -463,75 +469,121 @@ function CasePage() {
   }
 
   useLayoutEffect(() => {
-    if (phase !== "spinning") return
-    if (!reelRef.current || !wrapRef.current || !lineRef.current) return
-    if (!reelItems.length || !pendingRef.current || spinStartedRef.current) return
+    if (phase !== "spinning" || !reelRef.current || !wrapRef.current) return undefined
+    if (!pendingRef.current || !reelItems.length || spinStartedRef.current) return undefined
 
     const reel = reelRef.current
     const wrap = wrapRef.current
-    const { winIndex, durationMs } = pendingRef.current
+    const { winner, winIndex, durationMs } = pendingRef.current
+    let frameOne = 0
+    let frameTwo = 0
+    let fallbackTimer = 0
+    let settlingTimer = 0
+    let revealTimer = 0
+    let animation = null
+    let finalOffset = 0
+    let finished = false
+    let disposed = false
 
-    const clamp = (v, a, b) => Math.min(Math.max(v, a), b)
+    const finish = () => {
+      if (finished || disposed) return
+      finished = true
+      window.clearTimeout(fallbackTimer)
+      window.clearTimeout(settlingTimer)
+      reel.removeEventListener("transitionend", handleTransitionEnd)
 
-    const getCenteredOffsetForIndex = (itemsEls, index) => {
-      const winnerEl = itemsEls[index]
-      if (!winnerEl) return null
+      // Commit the precise destination before cancelling the filled animation.
+      reel.style.transition = "none"
+      reel.style.transform = "translate3d(-" + finalOffset + "px, 0, 0)"
+      animation?.cancel()
+      reel.style.willChange = "auto"
+      wrap.classList.remove("roulette-window--settling")
+      wrap.classList.add("roulette-window--arrived")
 
-      const wrapWidth = wrap.getBoundingClientRect().width || 320
-      const winnerLeft = winnerEl.offsetLeft
-      const winnerWidth = winnerEl.offsetWidth
-      const winnerCenter = winnerLeft + winnerWidth / 2
+      const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches
+      revealTimer = window.setTimeout(() => {
+        if (disposed) return
+        setResultId(winner)
+        setPhase("result")
+      }, reducedMotion ? 100 : 280)
+    }
 
-      const rawOffset = winnerCenter - wrapWidth / 2
-      const maxOffset = Math.max(0, reel.scrollWidth - wrapWidth)
-
-      return clamp(rawOffset, 0, maxOffset)
+    const handleTransitionEnd = (event) => {
+      if (event.target === reel && event.propertyName === "transform") finish()
     }
 
     const start = () => {
-      const itemsEls = reel.querySelectorAll(".roulette-item")
-      if (!itemsEls || itemsEls.length < 2) {
-        setResultId(pendingRef.current?.winner || null)
-        setPhase("result")
+      if (disposed || !reel.isConnected) return
+
+      const winnerItem = reel.querySelectorAll(".roulette-item")[winIndex]
+      if (!winnerItem) {
+        finish()
         return
       }
 
-      const finalOffset = getCenteredOffsetForIndex(itemsEls, winIndex)
-      if (finalOffset == null) {
-        setResultId(pendingRef.current?.winner || null)
-        setPhase("result")
-        return
-      }
+      const viewportWidth = wrap.getBoundingClientRect().width || 320
+      const reelWidth = reel.scrollWidth
+      finalOffset = centeredReelOffset({
+        winnerLeft: winnerItem.offsetLeft,
+        winnerWidth: winnerItem.offsetWidth,
+        viewportWidth,
+        reelWidth,
+        devicePixelRatio: window.devicePixelRatio || 1,
+      })
 
       reel.style.transition = "none"
-      reel.style.transform = "translate3d(0px,0,0)"
-      void reel.offsetHeight
-
+      reel.style.transform = "translate3d(0, 0, 0)"
+      void reel.offsetWidth
       spinStartedRef.current = true
 
-      reel.style.transition = `transform ${durationMs}ms cubic-bezier(0.12,0.75,0.15,1)`
-      reel.style.transform = `translate3d(-${finalOffset}px,0,0)`
-
-      const onEnd = () => {
-        reel.removeEventListener("transitionend", onEnd)
-
-        const snappedOffset = getCenteredOffsetForIndex(itemsEls, winIndex)
-        if (snappedOffset != null) {
-          const dpr = window.devicePixelRatio || 1
-          const roundedOffset = Math.round(snappedOffset * dpr) / dpr
-
-          reel.style.transition = "none"
-          reel.style.transform = `translate3d(-${roundedOffset}px,0,0)`
-        }
-
-        setResultId(pendingRef.current?.winner || null)
-        setPhase("result")
+      const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches
+      if (reducedMotion) {
+        reel.style.transform = "translate3d(-" + finalOffset + "px, 0, 0)"
+        fallbackTimer = window.setTimeout(finish, 100)
+        return
       }
 
-      reel.addEventListener("transitionend", onEnd)
+      reel.style.willChange = "transform"
+      if (typeof reel.animate === "function") {
+        // Keyframes approximate a continuous velocity curve on the compositor.
+        animation = reel.animate(makeReelKeyframes(finalOffset), {
+          duration: durationMs,
+          easing: "linear",
+          fill: "forwards",
+        })
+        animation.onfinish = finish
+      } else {
+        // Older WebViews still get a predictable eased, GPU-composited fallback.
+        reel.addEventListener("transitionend", handleTransitionEnd)
+        reel.style.transition =
+          "transform " + durationMs + "ms cubic-bezier(0.16, 0.72, 0.17, 1)"
+        reel.style.transform = "translate3d(-" + finalOffset + "px, 0, 0)"
+      }
+
+      settlingTimer = window.setTimeout(() => {
+        if (!disposed) wrap.classList.add("roulette-window--settling")
+      }, Math.max(0, durationMs - 850))
+
+      // Backgrounded Telegram WebViews may not dispatch an animation event.
+      fallbackTimer = window.setTimeout(finish, durationMs + 500)
     }
 
-    requestAnimationFrame(() => requestAnimationFrame(start))
+    frameOne = requestAnimationFrame(() => {
+      frameTwo = requestAnimationFrame(start)
+    })
+
+    return () => {
+      disposed = true
+      cancelAnimationFrame(frameOne)
+      cancelAnimationFrame(frameTwo)
+      window.clearTimeout(fallbackTimer)
+      window.clearTimeout(settlingTimer)
+      window.clearTimeout(revealTimer)
+      reel.removeEventListener("transitionend", handleTransitionEnd)
+      animation?.cancel()
+      reel.style.willChange = "auto"
+      wrap.classList.remove("roulette-window--settling", "roulette-window--arrived")
+    }
   }, [phase, reelItems])
 
   useEffect(() => {
@@ -746,6 +798,7 @@ function CasePage() {
 
       <CaseRoulette
         isSpinning={isSpinning}
+        phase={phase}
         wrapRef={wrapRef}
         lineRef={lineRef}
         reelRef={reelRef}

@@ -16,6 +16,8 @@ export function useCrashSocket({
   decrementBalance,
 }) {
   const [crashState, setCrashState] = useState(null)
+  const [connectionStatus, setConnectionStatus] = useState("connecting")
+  const lastCrashUpdateRef = useRef(0)
   const [livePlayers, setLivePlayers] = useState([])
   const [crashHistory, setCrashHistory] = useState([])
   const [profit, setProfit] = useState(0)
@@ -109,11 +111,16 @@ export function useCrashSocket({
 
     try {
       const stateData = await getCrashState(userId)
+      lastCrashUpdateRef.current = Date.now()
+      setConnectionStatus("online")
       setCrashState((prev) => mergeCrashState(prev, stateData))
       if (stateData?.status === "crashed") {
         pushCrashHistory(stateData)
       }
     } catch (err) {
+      if (Date.now() - lastCrashUpdateRef.current > 4500) {
+        setConnectionStatus("offline")
+      }
       console.error("REFRESH CRASH DATA ERROR:", err)
     }
   }, [userId, mergeCrashState, pushCrashHistory])
@@ -133,6 +140,8 @@ export function useCrashSocket({
 
   useEffect(() => {
     const handleCrashState = (stateData) => {
+      lastCrashUpdateRef.current = Date.now()
+      setConnectionStatus("online")
       setCrashState((prev) => mergeCrashState(prev, stateData))
       if (stateData?.status === "crashed") {
         pushCrashHistory(stateData)
@@ -177,19 +186,52 @@ export function useCrashSocket({
       })
     }
 
+    const handleUnavailable = () => setConnectionStatus("offline")
+    const handleDisconnect = () => setConnectionStatus("reconnecting")
+    const handleConnectError = () => {
+      if (Date.now() - lastCrashUpdateRef.current > 4500) {
+        setConnectionStatus("offline")
+      }
+    }
+    const handleReconnect = () => refreshCrashData()
+
     socket.on("crash:state", handleCrashState)
     socket.on("crash:live", handleCrashLive)
+    socket.on("crash:unavailable", handleUnavailable)
+    socket.on("disconnect", handleDisconnect)
+    socket.on("connect_error", handleConnectError)
+    socket.on("connect", handleReconnect)
+
+    const watchdog = window.setInterval(() => {
+      if (Date.now() - lastCrashUpdateRef.current > 4500) {
+        setConnectionStatus("offline")
+      }
+    }, 1500)
 
     return () => {
+      window.clearInterval(watchdog)
       socket.off("crash:state", handleCrashState)
       socket.off("crash:live", handleCrashLive)
+      socket.off("crash:unavailable", handleUnavailable)
+      socket.off("disconnect", handleDisconnect)
+      socket.off("connect_error", handleConnectError)
+      socket.off("connect", handleReconnect)
     }
-  }, [mergeCrashState, pushCrashHistory, userId])
+  }, [mergeCrashState, pushCrashHistory, userId, refreshCrashData])
 
   useEffect(() => {
     if (!userId || userId === "—") return
     refreshCrashData()
     refreshCrashHistory()
+
+    // REST fallback only when the WebSocket is down or stops delivering rounds.
+    const fallbackPoller = window.setInterval(() => {
+      if (!socket.connected || Date.now() - lastCrashUpdateRef.current > 3000) {
+        refreshCrashData()
+      }
+    }, 3000)
+
+    return () => window.clearInterval(fallbackPoller)
   }, [userId, refreshCrashData, refreshCrashHistory])
 
   const placeBet = useCallback(async (amount) => {
@@ -503,6 +545,7 @@ export function useCrashSocket({
 
   return {
     crashState,
+    connectionStatus,
     livePlayers,
     crashHistory,
     profit,
