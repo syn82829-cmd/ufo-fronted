@@ -31,7 +31,7 @@ export function crashFlightPose(multiplier) {
   const safe = Math.max(1, Number(multiplier) || 1)
   const progress = Math.min(1, Math.log(safe) / Math.log(20))
   const eased = 1 - Math.pow(1 - progress, 1.65)
-  const arc = Math.sin(progress * Math.PI) * 11
+  const arc = Math.sin(progress * Math.PI / 2) * 10
 
   return {
     progress,
