@@ -1,0 +1,167 @@
+/* Persistent sliding glass indicator for the main tabs. */
+.ufo-nav-shell .bottom-nav { position: relative; isolation: isolate; overflow: hidden !important; }
+.ufo-nav-shell .nav-active-glass {
+  position: absolute;
+  left: 0;
+  top: 7px;
+  bottom: 7px;
+  z-index: 0;
+  pointer-events: none;
+  border-radius: 21px;
+  border: 1px solid rgba(188, 231, 255, .25);
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(215,243,255,.23), transparent 68%),
+    linear-gradient(145deg, rgba(145,207,255,.17), rgba(71,132,218,.12));
+  box-shadow:
+    0 7px 22px rgba(30,101,193,.15),
+    inset 0 1px 0 rgba(255,255,255,.25),
+    inset 0 -1px 0 rgba(45,98,167,.14);
+  transition:
+    transform 460ms cubic-bezier(.22,1,.36,1),
+    width 460ms cubic-bezier(.22,1,.36,1),
+    opacity 210ms ease;
+  will-change: transform;
+}
+.ufo-nav-shell .nav-item {
+  position: relative;
+  z-index: 1;
+  flex: 1 1 0;
+  min-width: 0 !important;
+  margin: 0;
+  padding: 7px 4px 6px !important;
+  background: transparent !important;
+  border: 0 !important;
+  appearance: none;
+  -webkit-appearance: none;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transform: none !important;
+  -webkit-tap-highlight-color: transparent;
+  transition: color 290ms ease !important;
+}
+.ufo-nav-shell .nav-item::before,
+.ufo-nav-shell .nav-item::after { display: none !important; content: none !important; }
+.ufo-nav-shell .nav-item.active { background: transparent !important; box-shadow: none !important; transform: none !important; }
+.ufo-nav-shell .nav-item:focus-visible,
+.ufo-nav-shell .floating-profile:focus-visible { outline: 2px solid rgba(183,231,255,.85); outline-offset: -3px; }
+.ufo-nav-shell .nav-item.active .nav-icon {
+  transform: translate3d(0,-1px,0) scale(1.05);
+  filter: drop-shadow(0 0 8px rgba(132,215,255,.33));
+}
+.ufo-nav-shell .floating-profile {
+  padding: 0;
+  color: white;
+  font: inherit;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.ufo-nav-shell .floating-profile.active {
+  border-color: rgba(176,229,255,.36);
+  box-shadow: 0 12px 35px rgba(0,0,0,.3), 0 0 20px rgba(92,175,255,.16), inset 0 1px 0 rgba(255,255,255,.2);
+}
+.ufo-nav-shell .profile-avatar-wrapper { display: flex; align-items: center; justify-content: center; }
+
+/* Alpha-aware lighting behind cases and prize illustrations. */
+.case-card::after {
+  top: 53%;
+  width: 84%;
+  height: 72%;
+  opacity: .86;
+  background: radial-gradient(ellipse at center,
+    rgba(113,207,255,.27) 0%, rgba(72,152,251,.13) 37%,
+    rgba(48,113,231,.035) 56%, transparent 78%);
+  transition: opacity 420ms ease, transform 520ms cubic-bezier(.22,1,.36,1);
+}
+.case-card .case-image {
+  filter: drop-shadow(0 11px 18px rgba(1,9,29,.31)) drop-shadow(0 0 12px rgba(90,177,255,.22)) !important;
+  transition: transform 420ms cubic-bezier(.22,1,.36,1);
+}
+.case-image-wrapper::before {
+  width: min(84vw, 330px);
+  height: min(65vw, 245px);
+  opacity: .92;
+  background: radial-gradient(ellipse at center,
+    rgba(119,213,255,.22), rgba(74,157,251,.12) 36%,
+    rgba(54,107,215,.035) 59%, transparent 78%);
+  transition: opacity 240ms ease, transform 450ms ease;
+}
+.casepage-case-image {
+  filter: drop-shadow(0 13px 22px rgba(0,8,25,.28)) drop-shadow(0 0 17px rgba(106,192,255,.23)) !important;
+}
+.drop-card::before {
+  top: 36%;
+  width: 91%;
+  height: 61%;
+  opacity: .89;
+  background: radial-gradient(ellipse at center,
+    rgba(128,218,255,.22), rgba(76,158,247,.11) 38%,
+    rgba(50,105,217,.025) 60%, transparent 80%);
+  transition: transform 450ms cubic-bezier(.22,1,.36,1), opacity 350ms ease;
+}
+.drop-card .drop-png,
+.drop-card .result-png {
+  filter: drop-shadow(0 10px 15px rgba(0,9,31,.28)) drop-shadow(0 0 12px rgba(105,194,255,.2)) !important;
+}
+.drop-card .drop-lottie svg {
+  filter: drop-shadow(0 9px 13px rgba(0,9,31,.25)) drop-shadow(0 0 11px rgba(108,200,255,.2)) !important;
+}
+.drop-card.result-size::before {
+  display: block !important;
+  content: "" !important;
+  top: 37%;
+  height: 65%;
+  opacity: 1;
+  background: radial-gradient(ellipse at center,
+    rgba(130,224,255,.29), rgba(77,156,251,.14) 40%, transparent 77%);
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .case-card:hover::after,
+  .drop-card:hover::before { transform: translate(-50%,-50%) scale(1.12); opacity: 1; }
+  .case-card:hover .case-image { transform: translate3d(0,-3px,0) scale(1.025); }
+}
+
+/* Scroll film-edge shading and subtle centered winner highlight. */
+.roulette-window--premium { animation: rouletteFrameEnter 260ms cubic-bezier(.2,.8,.2,1) both; }
+.roulette-window--premium::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  border-radius: inherit;
+  background: linear-gradient(90deg, rgba(5,15,36,.55) 0%,
+    rgba(5,15,36,.06) 13%, transparent 26%, transparent 74%,
+    rgba(5,15,36,.06) 87%, rgba(5,15,36,.55) 100%);
+}
+.roulette-item--premium { transform: none !important; contain: paint; }
+.roulette-item--premium::after {
+  opacity: .95 !important;
+  background: radial-gradient(ellipse at center,
+    rgba(124,214,255,.21), rgba(81,160,247,.07) 47%, transparent 77%);
+}
+.roulette-png--premium {
+  filter: drop-shadow(0 9px 14px rgba(0,9,28,.28)) drop-shadow(0 0 10px rgba(108,199,255,.21)) !important;
+}
+.roulette-window--moving .roulette-line-core {
+  background: rgba(234,250,255,.95);
+  box-shadow: 0 0 5px rgba(255,255,255,.42), 0 0 15px rgba(114,204,255,.34);
+}
+@keyframes rouletteFrameEnter {
+  from { opacity: 0; transform: translateZ(0) scale(.985); }
+  to { opacity: 1; transform: translateZ(0) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ufo-nav-shell .nav-active-glass,
+  .ufo-nav-shell .nav-item,
+  .case-card::after,
+  .case-card .case-image,
+  .drop-card::before { transition-duration: .01ms !important; }
+  .roulette-window--premium { animation: none; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .case-card::after, .case-image-wrapper::before, .drop-card::before { opacity: .55; }
+}

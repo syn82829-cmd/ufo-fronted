@@ -3,6 +3,7 @@ import "./CaseRouletteOverrides.css"
 
 function CaseRoulette({
   isSpinning,
+  phase,
   wrapRef,
   lineRef,
   reelRef,
@@ -13,7 +14,7 @@ function CaseRoulette({
   if (!isSpinning) return null
 
   return (
-    <div ref={wrapRef} className="roulette-window roulette-window--premium">
+    <div ref={wrapRef} className={["roulette-window", "roulette-window--premium", phase === "spinning" ? "roulette-window--moving" : ""].filter(Boolean).join(" ")}>
       <div className="roulette-frame" aria-hidden="true">
         <span className="roulette-frame-edge roulette-frame-edge--top" />
         <span className="roulette-frame-edge roulette-frame-edge--bottom" />
