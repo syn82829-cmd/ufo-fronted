@@ -641,7 +641,7 @@ function CasePage() {
   }
 
   return (
-    <div className="app">
+    <div className={`app casepage-app ${isPreparingOrSpinning ? "casepage-app--cinematic" : ""}`}>
       <CaseHeader
         caseData={caseData}
         isSpinning={isSpinning}

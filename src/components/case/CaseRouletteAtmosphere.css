@@ -1,0 +1,93 @@
+/* Decorative environment around the roulette. No glass slab or moving blur. */
+.roulette-window--premium .roulette-atmosphere {
+  position: absolute;
+  z-index: 0;
+  left: 50%;
+  top: 50%;
+  width: min(126vw, 720px);
+  height: clamp(244px, 68vw, 340px);
+  transform: translate3d(-50%, -50%, 0);
+  pointer-events: none;
+  overflow: visible;
+  opacity: .68;
+  transition: opacity 540ms ease;
+}
+.roulette-window--premium .roulette-atmosphere::before {
+  content: "";
+  position: absolute;
+  inset: -8% 0;
+  border-radius: 50%;
+  background:
+    radial-gradient(ellipse 41% 46% at 50% 49%,
+      rgba(98, 182, 255, .22), rgba(48, 119, 234, .07) 68%, transparent 100%),
+    radial-gradient(ellipse 67% 29% at 50% 54%,
+      rgba(68, 137, 235, .09), transparent 83%);
+}
+.roulette-window--premium .roulette-atmosphere::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 82%;
+  width: 57%;
+  height: 10%;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(ellipse at center,
+    rgba(149, 209, 255, .16), rgba(73, 141, 239, .035) 68%, transparent);
+}
+.roulette-atmosphere__orbit {
+  position: absolute;
+  display: block;
+  inset: 19% 5%;
+  border-radius: 50%;
+  transform: rotate(-9deg);
+  border-top: 1px solid rgba(167, 217, 255, .22);
+  border-bottom: 1px solid rgba(121, 186, 255, .14);
+  border-left: 1px solid transparent;
+  border-right: 1px solid transparent;
+  box-shadow: 0 -15px 24px -24px rgba(152, 220, 255, .35);
+}
+.roulette-atmosphere__orbit--outer {
+  inset: 6% 0 8%;
+  transform: rotate(12deg);
+  opacity: .43;
+  border-top-color: rgba(126, 182, 255, .17);
+  border-bottom-color: rgba(117, 178, 255, .12);
+}
+.roulette-window--premium .roulette-center-aura {
+  opacity: .77;
+  width: min(83vw, 360px);
+  height: 176px;
+  background: radial-gradient(ellipse at center,
+    rgba(121, 205, 255, .23), rgba(68, 143, 237, .09) 49%, transparent 80%);
+}
+.roulette-window--premium .roulette-item--premium {
+  border-color: rgba(187, 225, 255, .28) !important;
+  box-shadow: 0 9px 25px rgba(0, 9, 31, .21),
+    inset 0 1px 0 rgba(238, 249, 255, .18),
+    inset 0 -1px 0 rgba(43, 99, 178, .18) !important;
+}
+.roulette-window--premium .roulette-item--premium::after {
+  opacity: .95;
+  background:
+    radial-gradient(ellipse 46% 12% at 50% 87%,
+      rgba(174, 231, 255, .39), rgba(99, 175, 255, .095) 57%, transparent 100%),
+    radial-gradient(ellipse 78% 78% at 50% 47%,
+      rgba(125, 209, 255, .19), rgba(75, 160, 247, .075) 48%, transparent 77%);
+}
+.roulette-window--premium .roulette-png--premium {
+  filter: drop-shadow(0 9px 12px rgba(0, 9, 28, .27))
+    drop-shadow(0 0 11px rgba(128, 207, 255, .22)) !important;
+}
+.roulette-window--arrived .roulette-atmosphere {
+  opacity: .96;
+}
+.roulette-window--arrived .roulette-center-aura {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .roulette-window--premium .roulette-atmosphere { transition: none; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .roulette-window--premium .roulette-atmosphere { opacity: .35; }
+}

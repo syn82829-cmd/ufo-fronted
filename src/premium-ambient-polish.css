@@ -1,0 +1,395 @@
+/* UFOmo / ambient finish v2
+   One restrained lighting language across cases, drops, inventory and controls.
+   Color and glows are static gradients; no full-screen animated blur layers. */
+:root {
+  --ufo-ice: rgba(144, 212, 255, .75);
+  --ufo-hairline: rgba(167, 213, 255, .25);
+  --ufo-depth: rgba(2, 12, 39, .38);
+  --ufo-ease: cubic-bezier(.22, 1, .36, 1);
+}
+
+/* Enrich the existing star field without replacing it or adding images. */
+body {
+  background-color: #071638;
+}
+body::after {
+  background:
+    radial-gradient(ellipse 68% 30% at 50% 49%,
+      rgba(34, 96, 188, .10), transparent 82%),
+    radial-gradient(ellipse at center,
+      transparent 45%, rgba(1, 8, 29, .11) 84%, rgba(1, 8, 29, .22));
+}
+
+/* The opening stage needs depth OUTSIDE the moving strip.
+   Pseudo layers sit behind all controls and never receive pointer events. */
+.casepage-app {
+  isolation: isolate;
+}
+.casepage-app--cinematic::before,
+.casepage-app--cinematic::after {
+  content: "";
+  position: fixed;
+  pointer-events: none;
+  z-index: -1;
+}
+.casepage-app--cinematic::before {
+  inset: 18% 0 12%;
+  background:
+    radial-gradient(ellipse 59% 26% at 50% 48%,
+      rgba(92, 161, 255, .20), rgba(38, 101, 205, .085) 51%, transparent 90%),
+    radial-gradient(ellipse 72% 49% at 45% 45%,
+      rgba(27, 85, 180, .105), transparent 78%);
+}
+.casepage-app--cinematic::after {
+  top: 50%;
+  left: 50%;
+  width: min(115vw, 660px);
+  height: clamp(210px, 44vw, 280px);
+  border-radius: 50%;
+  transform: translate(-50%, -50%) rotate(-7deg);
+  border-top: 1px solid rgba(151, 208, 255, .20);
+  border-bottom: 1px solid rgba(105, 166, 255, .12);
+  box-shadow: 0 -19px 36px -34px rgba(130, 212, 255, .38),
+    0 24px 44px -40px rgba(127, 198, 255, .25);
+  opacity: .8;
+}
+
+/* Case art: light from below, not a blown-out PNG outline. */
+.case-card {
+  isolation: isolate;
+  color: #fff;
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  border-color: var(--ufo-hairline) !important;
+  box-shadow:
+    0 15px 34px rgba(0, 9, 33, .28),
+    inset 0 1px 0 rgba(230, 245, 255, .18),
+    inset 0 -1px 0 rgba(23, 60, 127, .19) !important;
+  transition: transform 280ms var(--ufo-ease),
+    border-color 280ms ease, box-shadow 280ms ease !important;
+}
+.case-card::after {
+  top: 51% !important;
+  width: 86% !important;
+  height: 75% !important;
+  opacity: .94 !important;
+  background:
+    radial-gradient(ellipse 49% 13% at 50% 87%,
+      rgba(153, 212, 255, .30), rgba(84, 166, 252, .10) 59%, transparent 90%),
+    radial-gradient(ellipse 67% 63% at 50% 46%,
+      rgba(115, 200, 255, .24), rgba(64, 132, 235, .085) 55%, transparent 84%) !important;
+}
+.case-art-base {
+  position: absolute;
+  left: 50%;
+  top: 72%;
+  z-index: 0;
+  width: 56%;
+  height: 11%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 1px solid rgba(137, 199, 255, .24);
+  background: radial-gradient(ellipse at center,
+    rgba(143, 216, 255, .27), rgba(95, 159, 255, .055) 63%, transparent);
+  box-shadow: 0 0 19px rgba(106, 180, 255, .13);
+  pointer-events: none;
+  transition: opacity 270ms ease, transform 360ms var(--ufo-ease);
+}
+.case-card .case-image {
+  filter: drop-shadow(0 10px 15px rgba(0, 10, 34, .27))
+    drop-shadow(0 0 11px rgba(116, 199, 255, .20)) !important;
+}
+.case-card .case-price-badge {
+  box-shadow:
+    0 6px 15px rgba(0, 9, 33, .22),
+    0 0 12px rgba(247, 205, 124, .10),
+    inset 0 1px 0 rgba(255, 251, 233, .29) !important;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .case-card:hover {
+    transform: translateY(-3px) !important;
+    border-color: rgba(176, 222, 255, .41) !important;
+  }
+  .case-card:hover .case-art-base {
+    transform: translate(-50%, -50%) scale(1.09);
+  }
+  .case-card:hover .case-image {
+    transform: translate3d(0, -3px, 0) scale(1.025);
+  }
+}
+.case-card:active {
+  transform: scale(.987) !important;
+}
+.case-card:focus-visible,
+.drop-card:focus-visible,
+.launch-btn:focus-visible,
+.casepage-open-btn:focus-visible,
+.casepage-header-btn:focus-visible,
+.home-topbar-plus:focus-visible,
+.cases-tab:focus-visible {
+  outline: 2px solid rgba(194, 238, 255, .90);
+  outline-offset: 3px;
+}
+
+/* Case detail: the case and prizes sit on the same invisible light stage. */
+.case-image-wrapper::before {
+  opacity: .95;
+  background: radial-gradient(ellipse at center,
+    rgba(113, 207, 255, .28), rgba(65, 143, 238, .095) 48%, transparent 78%) !important;
+}
+.case-image-wrapper::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 79%;
+  z-index: 0;
+  width: min(51vw, 200px);
+  height: 22px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 1px solid rgba(141, 212, 255, .17);
+  background: radial-gradient(ellipse at center,
+    rgba(142, 221, 255, .26), rgba(102, 171, 253, .045) 66%, transparent);
+  pointer-events: none;
+  transition: opacity 220ms ease;
+}
+.case-image-wrapper:has(.hidden-case)::after,
+.case-image-wrapper:has(.hidden-case)::before {
+  opacity: 0 !important;
+}
+.casepage-case-image {
+  filter: drop-shadow(0 13px 20px rgba(0, 8, 26, .29))
+    drop-shadow(0 0 13px rgba(116, 203, 255, .19)) !important;
+}
+
+/* Drop shelves: compact illumination centered behind each transparent asset. */
+.drop-card {
+  isolation: isolate;
+  transition: transform 240ms var(--ufo-ease),
+    border-color 240ms ease, box-shadow 240ms ease !important;
+}
+.drop-card::before {
+  top: 35% !important;
+  width: 91% !important;
+  height: 61% !important;
+  opacity: .98 !important;
+  background: radial-gradient(ellipse at center,
+    rgba(134, 212, 255, .255), rgba(75, 158, 247, .095) 49%, transparent 80%) !important;
+}
+.drop-card::after {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  top: 51%;
+  left: 50%;
+  width: 63%;
+  height: 14px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center,
+    rgba(170, 223, 255, .32), rgba(107, 181, 255, .075) 58%, transparent);
+  box-shadow: 0 0 13px rgba(114, 191, 255, .10);
+}
+.drop-card .drop-png,
+.drop-card .result-png {
+  filter: drop-shadow(0 9px 14px rgba(0, 9, 28, .29))
+    drop-shadow(0 0 13px rgba(120, 204, 255, .23)) !important;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .drop-card:hover {
+    transform: translateY(-2px) !important;
+    border-color: rgba(176, 221, 255, .35) !important;
+  }
+}
+.drop-card:active { transform: scale(.992) !important; }
+
+/* Result: controlled reveal lighting, retaining the existing win animation. */
+.drop-card.result-size::before {
+  display: block !important;
+  opacity: 1 !important;
+  background: radial-gradient(ellipse at center,
+    rgba(155, 221, 255, .29), rgba(79, 159, 247, .12) 48%, transparent 80%) !important;
+}
+.drop-card.result-size::after {
+  display: block !important;
+  content: "" !important;
+  position: absolute;
+  top: 53%;
+  left: 50%;
+  width: 71%;
+  height: 19px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center,
+    rgba(179, 230, 255, .38), rgba(118, 195, 255, .10) 63%, transparent);
+  pointer-events: none;
+  z-index: 0;
+}
+.result-size .result-png {
+  filter: drop-shadow(0 13px 18px rgba(0, 9, 29, .35))
+    drop-shadow(0 0 18px rgba(131, 215, 255, .27)) !important;
+}
+
+/* Live drops: each icon gets its own light pool, not a huge panel glow. */
+.live-wins-bar {
+  border-color: rgba(157, 208, 255, .21) !important;
+  background:
+    radial-gradient(ellipse 50% 130% at 18% -30%, rgba(116, 190, 255, .18), transparent),
+    linear-gradient(135deg, rgba(28, 73, 149, .51), rgba(9, 36, 92, .48)) !important;
+  box-shadow:
+    0 13px 33px rgba(0, 10, 37, .25),
+    inset 0 1px 0 rgba(230, 248, 255, .17) !important;
+}
+.live-drop {
+  position: relative;
+  isolation: isolate;
+}
+.live-drop::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  left: 50%;
+  bottom: 1px;
+  width: 90%;
+  height: 42%;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center,
+    rgba(129, 210, 255, .30), rgba(90, 169, 255, .08) 58%, transparent);
+}
+.live-drop img {
+  position: relative;
+  z-index: 1;
+  filter: drop-shadow(0 5px 8px rgba(0, 10, 32, .25))
+    drop-shadow(0 0 6px rgba(110, 200, 255, .18)) !important;
+}
+
+/* Home Rocket Crash: enrich the existing card instead of adding a second border. */
+.crash-panel {
+  background:
+    radial-gradient(ellipse 70% 91% at 98% 90%, rgba(102, 175, 255, .16), transparent 74%),
+    radial-gradient(ellipse 55% 85% at 0% 0%, rgba(115, 186, 255, .13), transparent 75%),
+    linear-gradient(145deg, rgba(26, 72, 152, .59), rgba(7, 30, 78, .65)) !important;
+  border-color: rgba(154, 207, 255, .27) !important;
+  box-shadow:
+    0 20px 47px rgba(0, 10, 38, .32),
+    inset 0 1px 0 rgba(234, 247, 255, .18),
+    inset 0 -1px 0 rgba(17, 58, 135, .12) !important;
+}
+.ufo-lottie::before {
+  width: 94%;
+  height: 76%;
+  opacity: .83;
+  background: radial-gradient(ellipse at center,
+    rgba(115, 210, 255, .20), rgba(69, 149, 246, .065) 52%, transparent 77%) !important;
+}
+.launch-btn,
+.casepage-open-btn:not(:disabled),
+.bonus-open-sheet-btn:not(:disabled),
+.friends-invite-btn:not(:disabled) {
+  transition: transform 220ms var(--ufo-ease),
+    box-shadow 220ms ease, border-color 220ms ease !important;
+}
+.launch-btn {
+  border-color: rgba(157, 226, 255, .31) !important;
+  box-shadow:
+    0 7px 21px rgba(6, 37, 87, .22),
+    inset 0 1px 0 rgba(225, 251, 255, .19) !important;
+}
+.launch-btn:active,
+.casepage-open-btn:not(:disabled):active,
+.bonus-open-sheet-btn:not(:disabled):active,
+.friends-invite-btn:not(:disabled):active {
+  transform: scale(.984) !important;
+}
+
+/* Profile, gift, friends: one visual grammar for all collectibles. */
+.profile-item-visual,
+.bonus-card-visual,
+.friends-hero-visual,
+.friends-stat-lottie-wrap {
+  position: relative;
+  isolation: isolate;
+}
+.profile-item-visual::before,
+.bonus-card-visual::before,
+.friends-hero-visual::before,
+.friends-stat-lottie-wrap::before {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  z-index: 0;
+  left: 50%;
+  top: 54%;
+  width: 105%;
+  height: 79%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center,
+    rgba(111, 201, 255, .22), rgba(68, 149, 242, .065) 53%, transparent 80%);
+}
+.profile-item-visual::before { width: 112%; height: 100%; }
+.bonus-card-visual::before { width: 150%; height: 119%; }
+.friends-hero-visual::before { width: min(80vw, 340px); height: 80%; }
+.friends-stat-lottie-wrap::before { width: 125%; height: 115%; }
+.profile-item-visual > *,
+.bonus-card-visual > *,
+.friends-hero-visual > *,
+.friends-stat-lottie-wrap > * {
+  position: relative;
+  z-index: 1;
+}
+.profile-item-image {
+  filter: drop-shadow(0 7px 11px rgba(0, 12, 31, .23))
+    drop-shadow(0 0 8px rgba(117, 200, 255, .18)) !important;
+}
+.bonus-card,
+.friends-stat-card,
+.profile-item-row,
+.profile-history-row {
+  border-color: rgba(157, 207, 255, .20) !important;
+  box-shadow:
+    0 12px 28px rgba(0, 11, 37, .19),
+    inset 0 1px 0 rgba(234, 248, 255, .13) !important;
+}
+
+/* Navigation: reduce permanent glare; keep selected glass clearly legible. */
+.ufo-nav-shell .bottom-nav {
+  border-color: rgba(166, 213, 255, .25) !important;
+  background: linear-gradient(150deg,
+    rgba(37, 87, 160, .49), rgba(8, 31, 78, .54)) !important;
+  box-shadow:
+    0 12px 32px rgba(0, 11, 38, .30),
+    inset 0 1px 0 rgba(232, 247, 255, .17) !important;
+}
+.ufo-nav-shell .nav-active-glass {
+  border-color: rgba(185, 231, 255, .32);
+  background:
+    linear-gradient(160deg, rgba(177, 226, 255, .20), rgba(70, 141, 226, .12));
+  box-shadow:
+    0 5px 18px rgba(41, 126, 223, .14),
+    inset 0 1px 0 rgba(246, 254, 255, .26);
+}
+.ufo-nav-shell .nav-item:not(.active) { color: rgba(224, 238, 255, .73); }
+
+/* Respect Telegram's mobile WebView budget and OS motion settings. */
+@media (prefers-reduced-motion: reduce) {
+  .case-card, .drop-card, .case-art-base,
+  .launch-btn, .casepage-open-btn, .bonus-open-sheet-btn,
+  .friends-invite-btn {
+    transition: none !important;
+  }
+  .case-card:hover, .drop-card:hover { transform: none !important; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .casepage-app--cinematic::before { opacity: .55; }
+  .casepage-app--cinematic::after { opacity: .45; }
+  .case-art-base, .drop-card::after, .live-drop::before,
+  .profile-item-visual::before, .bonus-card-visual::before,
+  .friends-hero-visual::before { opacity: .55; }
+}
