@@ -31,7 +31,13 @@ export function useCrashDisplay(crashState) {
     const roundKey = crashState.roundId || roundNumber
     if (latestRoundRef.current !== roundKey) {
       latestRoundRef.current = roundKey
-      lastDisplayedRef.current = 1
+      const initial = status === "crashed"
+        ? Math.max(1, Number(crashPoint || multiplier || 1))
+        : status === "flying"
+          ? Math.max(1, Number(multiplier || 1))
+          : 1
+      lastDisplayedRef.current = initial
+      setDisplayMultiplier(initial)
     }
 
     const receivedAt = Date.now()
