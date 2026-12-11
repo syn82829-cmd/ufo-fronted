@@ -79,7 +79,20 @@ function CaseDropsGrid({
         const hasPng = Boolean(drop.png)
 
         return (
-          <div key={drop.id} className="drop-card" onClick={() => handleClick(drop.id)}>
+          <div
+            key={drop.id}
+            className="drop-card"
+            role="button"
+            tabIndex={0}
+            aria-label={`Посмотреть ${drop.name || drop.id}`}
+            onClick={() => handleClick(drop.id)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault()
+                handleClick(drop.id)
+              }
+            }}
+          >
             {hasLottie ? (
               <Lottie
                 key={`${drop.id}-active`}

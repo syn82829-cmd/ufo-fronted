@@ -35,13 +35,26 @@ function CaseCard({ caseItem }) {
   }
 
   return (
-    <div className="case-card" onClick={openCase}>
+    <div
+      className="case-card"
+      role="button"
+      tabIndex={0}
+      aria-label={`Открыть кейс ${caseItem.name}`}
+      onClick={openCase}
+      onKeyDown={(event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault()
+          openCase()
+        }
+      }}
+    >
       {/* CASE NAME */}
       <div className="case-title">
         {caseItem.name}
       </div>
 
       {/* CASE IMAGE */}
+      <span className="case-art-base" aria-hidden="true" />
       <img
         src={caseItem.image}
         className="case-image"

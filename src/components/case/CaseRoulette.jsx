@@ -1,5 +1,6 @@
 import "./CaseRoulette.css"
 import "./CaseRouletteOverrides.css"
+import "./CaseRouletteAtmosphere.css"
 
 function CaseRoulette({
   isSpinning,
@@ -21,6 +22,10 @@ function CaseRoulette({
       role="status"
       aria-label="Рулетка открывает кейс"
     >
+      <div className="roulette-atmosphere" aria-hidden="true">
+        <span className="roulette-atmosphere__orbit" />
+        <span className="roulette-atmosphere__orbit roulette-atmosphere__orbit--outer" />
+      </div>
       <div className="roulette-center-aura" aria-hidden="true" />
 
       <div className="roulette-viewport">

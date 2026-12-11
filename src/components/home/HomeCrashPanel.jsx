@@ -163,7 +163,15 @@ function HomeCrashPanel() {
         </div>
       )}
 
-      <button className="launch-btn" type="button">
+      <button
+        className="launch-btn"
+        type="button"
+        onClick={(event) => {
+          event.stopPropagation()
+          triggerHaptic("light")
+          navigate("/crash")
+        }}
+      >
         Запустить
       </button>
 
