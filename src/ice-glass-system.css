@@ -1,0 +1,218 @@
+/*
+ * UFOmo Ice Glass / unified material system.
+ *
+ * Intentional scope: colors, optical transparency, edge light, shadow depth,
+ * blur strength and small corner-radius refinements only.
+ * NO width, height, padding, margin, position, layout or animation changes.
+ *
+ * Repeated cards use static gradient glass (no per-card backdrop blur) so the
+ * Telegram iOS WebView does not composite dozens of expensive blur surfaces.
+ */
+:root {
+  --ufo-glass-fill:
+    radial-gradient(ellipse 75% 82% at 15% -16%,
+      rgba(207, 240, 255, .16) 0%, transparent 68%),
+    linear-gradient(152deg,
+      rgba(43, 95, 173, .44) 0%,
+      rgba(20, 61, 133, .38) 50%,
+      rgba(8, 29, 79, .35) 100%);
+  --ufo-glass-fill-compact:
+    radial-gradient(ellipse 78% 92% at 18% -16%,
+      rgba(211, 240, 255, .12), transparent 69%),
+    linear-gradient(150deg,
+      rgba(45, 98, 177, .41),
+      rgba(9, 33, 85, .35));
+  --ufo-glass-fill-capsule:
+    radial-gradient(ellipse 89% 106% at 18% -35%,
+      rgba(225, 248, 255, .14), transparent 74%),
+    linear-gradient(155deg,
+      rgba(58, 112, 193, .38),
+      rgba(15, 46, 109, .34));
+  --ufo-glass-border: rgba(179, 220, 255, .28);
+  --ufo-glass-border-hover: rgba(192, 230, 255, .38);
+  --ufo-glass-border-quiet: rgba(165, 208, 250, .23);
+  --ufo-glass-shadow:
+    0 16px 38px rgba(0, 9, 34, .27),
+    0 3px 10px rgba(4, 17, 47, .12),
+    inset 0 1px 0 rgba(244, 252, 255, .20),
+    inset 0 -1px 0 rgba(48, 101, 175, .14);
+  --ufo-glass-shadow-compact:
+    0 9px 23px rgba(0, 10, 35, .21),
+    inset 0 1px 0 rgba(241, 252, 255, .18),
+    inset 0 -1px 0 rgba(50, 105, 179, .12);
+}
+
+/* Shared surface: same hue and edge lighting on every major card.
+   Existing art halos remain underneath the illustrations. */
+:is(
+  .case-card,
+  .drop-card,
+  .crash-panel,
+  .live-wins-bar,
+  .bonus-card,
+  .bonus-task-card,
+  .friends-stat-card,
+  .friends-withdraw-card,
+  .friends-referral-card,
+  .profile-item-row,
+  .profile-history-row,
+  .profile-inventory-card,
+  .crash-live-row,
+  .case-info-block,
+  .case-settings-panel,
+  .result-size
+) {
+  background: var(--ufo-glass-fill) !important;
+  border-color: var(--ufo-glass-border) !important;
+  box-shadow: var(--ufo-glass-shadow) !important;
+}
+
+/* Rows and repeated reward tiles get lighter surface depth.
+   Do not add a backdrop blur per item. */
+:is(
+  .bonus-task-card,
+  .crash-live-row,
+  .profile-item-row,
+  .profile-history-row,
+  .profile-inventory-card,
+  .friends-stat-card,
+  .friends-withdraw-card,
+  .friends-referral-card
+) {
+  background: var(--ufo-glass-fill-compact) !important;
+  box-shadow: var(--ufo-glass-shadow-compact) !important;
+}
+
+/* Lightweight repeated surfaces remain fast while scrolling and spinning. */
+:is(
+  .case-card,
+  .drop-card,
+  .bonus-task-card,
+  .crash-live-row,
+  .profile-item-row,
+  .profile-history-row,
+  .profile-inventory-card,
+  .friends-stat-card,
+  .friends-withdraw-card,
+  .friends-referral-card,
+  .result-size
+) {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* Only isolated large panels get a modest background refraction. */
+:is(
+  .crash-panel,
+  .live-wins-bar,
+  .bonus-card,
+  .case-info-block,
+  .case-settings-panel
+) {
+  backdrop-filter: blur(7px) saturate(135%) !important;
+  -webkit-backdrop-filter: blur(7px) saturate(135%) !important;
+}
+
+/* Radius is the ONLY geometric change; outer dimensions stay as-is. */
+.case-card { border-radius: 28px !important; }
+.drop-card { border-radius: 24px !important; }
+:is(.crash-panel, .live-wins-bar) { border-radius: 28px !important; }
+.bonus-card { border-radius: 26px !important; }
+:is(.bonus-task-card, .crash-live-row) { border-radius: 29px !important; }
+:is(.friends-stat-card, .friends-withdraw-card, .friends-referral-card) {
+  border-radius: 26px !important;
+}
+:is(.profile-item-row, .profile-history-row) { border-radius: 24px !important; }
+.profile-inventory-card { border-radius: 20px !important; }
+.case-info-block { border-radius: 26px !important; }
+.case-settings-panel { border-radius: 22px !important; }
+.drop-card.result-size { border-radius: 30px !important; }
+
+/* Preserve the floating roulette (no rectangular shell); match ONLY its slots.
+   Specificity prevents route-lazy component CSS from restoring an older tint. */
+:root .roulette-window--premium .roulette-item--premium {
+  background: var(--ufo-glass-fill-compact) !important;
+  border-color: var(--ufo-glass-border) !important;
+  border-radius: 23px !important;
+  box-shadow: var(--ufo-glass-shadow-compact) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* Frosted caps, balances and navigation use the same material palette. */
+:is(
+  .home-topbar-balance,
+  .profile-topbar-balance,
+  .crash-topbar-balance,
+  .ufo-nav-shell .bottom-nav,
+  .casepage-header-btn,
+  .home-topbar-plus,
+  .profile-topbar-plus,
+  .crash-topbar-plus
+) {
+  background: var(--ufo-glass-fill-capsule) !important;
+  border-color: var(--ufo-glass-border-quiet) !important;
+  box-shadow: var(--ufo-glass-shadow-compact) !important;
+}
+
+/* Active nav glass remains a sliding indicator, not a second large glow. */
+.ufo-nav-shell .nav-active-glass {
+  background:
+    linear-gradient(160deg,
+      rgba(195, 234, 255, .22),
+      rgba(85, 154, 237, .12)) !important;
+  border-color: rgba(204, 239, 255, .34) !important;
+  box-shadow:
+    0 6px 17px rgba(44, 125, 216, .12),
+    inset 0 1px 0 rgba(245, 253, 255, .27),
+    inset 0 -1px 0 rgba(58, 128, 212, .10) !important;
+}
+
+/* Preserve distinct reward/history semantics, but match their glass texture. */
+.crash-history-chip {
+  background: var(--ufo-glass-fill-compact) !important;
+  border-radius: 12px;
+  box-shadow: var(--ufo-glass-shadow-compact) !important;
+}
+.crash-history-chip:not(.good):not(.hot) {
+  border-color: var(--ufo-glass-border-quiet) !important;
+}
+
+/* Optical interaction for pointer devices, without moving or resizing cards. */
+@media (hover: hover) {
+  :is(
+    .case-card,
+    .drop-card,
+    .bonus-task-card,
+    .friends-referral-card,
+    .profile-item-row
+  ):hover {
+    border-color: var(--ufo-glass-border-hover) !important;
+  }
+}
+
+/* Existing mobile card dimensions and spacing are preserved. */
+@media (max-width: 430px) {
+  .case-card { border-radius: 26px !important; }
+  .drop-card { border-radius: 22px !important; }
+  :root .roulette-window--premium .roulette-item--premium {
+    border-radius: 22px !important;
+  }
+}
+
+/* Stronger surface contrast when the OS asks for reduced transparency. */
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --ufo-glass-fill:
+      linear-gradient(152deg, rgba(35, 83, 163, .79), rgba(7, 29, 78, .82));
+    --ufo-glass-fill-compact:
+      linear-gradient(150deg, rgba(36, 82, 158, .82), rgba(9, 32, 80, .85));
+    --ufo-glass-fill-capsule:
+      linear-gradient(155deg, rgba(45, 96, 169, .85), rgba(12, 39, 93, .88));
+  }
+  :is(.crash-panel, .live-wins-bar, .bonus-card, .case-info-block,
+      .case-settings-panel, .ufo-nav-shell .bottom-nav) {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+}
