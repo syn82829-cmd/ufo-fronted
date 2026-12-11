@@ -1,11 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { useNavigate } from "react-router-dom"
-import Lottie from "lottie-react"
 
 import { useCrashSocket } from "../hooks/useCrashSocket"
-import { useCrashDisplay } from "../hooks/useCrashDisplay"
 import { formatStars } from "../utils/crashHelpers"
-import { crashFlightPose } from "../utils/crashPresentation"
+import CrashFlightStage from "../components/crash/CrashFlightStage"
 import { triggerHaptic } from "../utils/haptics"
 import { useUser } from "../context/UserContext"
 import { getPlayerRank } from "../utils/playerRank"
@@ -63,12 +61,6 @@ function Crash() {
     incrementBalance,
     decrementBalance,
   })
-
-  const {
-    displayMultiplier,
-    displayCountdown,
-    showStartText,
-  } = useCrashDisplay(crashState)
 
   const playerRank = useMemo(() => {
     return getPlayerRank(
@@ -134,7 +126,7 @@ function Crash() {
   const numericBet = Math.max(0, Math.floor(Number(betAmount || 0)))
   const userBalance = Number(user?.balance || 0)
   const status = crashState?.status || "waiting"
-  const multiplier = Number(displayMultiplier || 1)
+  const multiplier = Number(crashState?.multiplier || 1)
   const myBet = crashState?.myBet || null
   const cashedOutProfit = Number(profit || myBet?.profit || 0)
 
@@ -144,19 +136,6 @@ function Crash() {
   const isCrashed = status === "crashed"
   const hasEnoughBalance = numericBet <= userBalance
   const isInsufficientBalance = isConnected && isWaiting && numericBet > 0 && !myBet && !hasEnoughBalance
-
-  // Geometry is display-only, tied to the same current multiplier as the UI.
-  // Never uses the server's undisclosed crash point.
-  const pose = crashFlightPose(multiplier)
-  const flightSceneStyle = {
-    "--rocket-x": pose.x + "px",
-    "--rocket-y": pose.y + "px",
-    "--rocket-rotate": pose.rotate + "deg",
-    "--rocket-scale": pose.scale,
-    "--moon-x": pose.moonX + "px",
-    "--moon-y": pose.moonY + "px",
-    "--flight-intensity": pose.progress.toFixed(3),
-  }
 
   const canPlaceBet = isConnected && isWaiting && numericBet > 0 && hasEnoughBalance && !myBet && !isBetLoading && !isCashoutLoading
   const canCashout = isConnected && isFlying && myBet?.status === "active" && !isCashoutLoading
@@ -234,13 +213,6 @@ function Crash() {
     return "Ожидание..."
   })()
 
-  const showUfo = isConnected && (isWaiting || isFlying)
-  const showMoon = isConnected && (isWaiting || isFlying || isCrashed) && moonAnim
-  const showCrashScene = showUfo || showMoon
-  const showBoom = isConnected && isCrashed && boomAnim
-  const showCrashText = isConnected && isCrashed && !boomAnim
-  const stagePhase = !isConnected ? "offline" : status
-  const showCountdown = isWaiting && displayCountdown !== null && displayCountdown > 0
 
   return (
     <div className={`app ${isBetInputFocused ? "crash-input-focused" : ""}`}>
@@ -305,54 +277,7 @@ function Crash() {
           </div>
         )}
 
-        <div className={"crash-flight-zone crash-flight-zone--" + stagePhase}>
-          <div className="crash-stage-aura" aria-hidden="true" />
-          <div className="crash-stage-orbit crash-stage-orbit--outer" aria-hidden="true" />
-          <div className="crash-stage-orbit crash-stage-orbit--inner" aria-hidden="true" />
-          <div className="crash-stage-floor" aria-hidden="true" />
-          <div className="crash-stage-stars" aria-hidden="true">
-            <i /><i /><i /><i /><i />
-          </div>
-          <div className="crash-stage-status">
-            <span className="crash-stage-status-dot" aria-hidden="true" />
-            <span>{
-              !isConnected ? "НЕТ СВЯЗИ"
-                : isWaiting ? "ПОДГОТОВКА"
-                : isFlying ? "ПОЛЁТ • LIVE" : "РАУНД ЗАВЕРШЁН"
-            }</span>
-          </div>
-
-          <div className={"crash-multiplier" + (isCrashed ? " crashed" : "")}
-            aria-label={"Множитель " + (isConnected ? multiplier.toFixed(2) : "1.00")}>
-            x{isConnected ? multiplier.toFixed(2) : "1.00"}
-          </div>
-
-          {showCrashScene && (
-            <div className="crash-flight-scene" style={flightSceneStyle}>
-              {showMoon && (
-                <div className="crash-moon-lottie"><Lottie animationData={moonAnim} loop autoplay /></div>
-              )}
-              {showUfo && ufoAnim && (
-                <>
-                  {isFlying && <div className="crash-flight-trail" />}
-                  <div className={"crash-ufo-lottie" + (isFlying ? " flying" : " parked")}>
-                    <Lottie animationData={ufoAnim} loop autoplay />
-                  </div>
-                </>
-              )}
-            </div>
-          )}
-
-          {showBoom && (
-            <div className="crash-boom-lottie" style={flightSceneStyle}>
-              <Lottie animationData={boomAnim} loop={false} autoplay initialSegment={[0, 72]} />
-            </div>
-          )}
-
-          {showCrashText && <div className="crash-center-text crash-word">Crash!</div>}
-          {showCountdown && <div className="crash-center-text crash-countdown">{displayCountdown}</div>}
-          {isWaiting && showStartText && isConnected && <div className="crash-center-text crash-countdown">Старт</div>}
-        </div>
+        <CrashFlightStage crashState={crashState} isConnected={isConnected} ufoAnim={ufoAnim} moonAnim={moonAnim} boomAnim={boomAnim} />
 
         <div className="crash-bet-zone" ref={betZoneRef}>
           <div className="crash-history-strip">
