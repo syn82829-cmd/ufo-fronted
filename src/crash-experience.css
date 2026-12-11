@@ -139,6 +139,7 @@
     drop-shadow(0 0 19px rgba(93, 215, 255, .27)) !important;
 }
 .crash-flight-scene .crash-ufo-lottie.parked {
+  opacity: .63;
   filter:
     drop-shadow(0 18px 22px rgba(0, 11, 37, .40))
     drop-shadow(0 0 17px rgba(114, 198, 255, .22)) !important;
@@ -216,9 +217,11 @@
   box-shadow: inset 0 1px 0 rgba(246, 253, 255, .12) !important;
 }
 .crash-bet-btn:not(:disabled):active,
-.crash-header-btn:active,
 .crash-topbar-plus:active {
   transform: scale(.964) !important;
+}
+.crash-header-btn:active {
+  transform: translateY(-50%) scale(.964) !important;
 }
 .crash-bet-btn:disabled {
   cursor: default !important;
