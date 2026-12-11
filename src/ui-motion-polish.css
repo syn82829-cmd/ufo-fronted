@@ -124,36 +124,6 @@
   .case-card:hover .case-image { transform: translate3d(0,-3px,0) scale(1.025); }
 }
 
-/* Scroll film-edge shading and subtle centered winner highlight. */
-.roulette-window--premium { animation: rouletteFrameEnter 260ms cubic-bezier(.2,.8,.2,1) both; }
-.roulette-window--premium::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 6;
-  pointer-events: none;
-  border-radius: inherit;
-  background: linear-gradient(90deg, rgba(5,15,36,.55) 0%,
-    rgba(5,15,36,.06) 13%, transparent 26%, transparent 74%,
-    rgba(5,15,36,.06) 87%, rgba(5,15,36,.55) 100%);
-}
-.roulette-item--premium { transform: none !important; contain: paint; }
-.roulette-item--premium::after {
-  opacity: .95 !important;
-  background: radial-gradient(ellipse at center,
-    rgba(124,214,255,.21), rgba(81,160,247,.07) 47%, transparent 77%);
-}
-.roulette-png--premium {
-  filter: drop-shadow(0 9px 14px rgba(0,9,28,.28)) drop-shadow(0 0 10px rgba(108,199,255,.21)) !important;
-}
-.roulette-window--moving .roulette-line-core {
-  background: rgba(234,250,255,.95);
-  box-shadow: 0 0 5px rgba(255,255,255,.42), 0 0 15px rgba(114,204,255,.34);
-}
-@keyframes rouletteFrameEnter {
-  from { opacity: 0; transform: translateZ(0) scale(.985); }
-  to { opacity: 1; transform: translateZ(0) scale(1); }
-}
 @media (prefers-reduced-motion: reduce) {
   .ufo-nav-shell .nav-active-glass,
   .ufo-nav-shell .nav-item,

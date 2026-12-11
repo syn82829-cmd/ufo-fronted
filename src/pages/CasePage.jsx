@@ -15,6 +15,7 @@ import { triggerHaptic } from "../utils/haptics"
 import useCaseAnimations from "../hooks/useCaseAnimations"
 import CaseHeader from "../components/case/CaseHeader"
 import CaseRoulette from "../components/case/CaseRoulette"
+import { centeredReelOffset, makeReelKeyframes } from "../utils/rouletteMotion"
 import CaseDropsGrid from "../components/case/CaseDropsGrid"
 import CaseResultModal from "../components/case/CaseResultModal"
 import CaseInfoBlock from "../components/case/CaseInfoBlock"
@@ -367,7 +368,7 @@ function CasePage() {
     pendingRef.current = {
       winner: winnerId,
       winIndex,
-      durationMs: 5200,
+      durationMs: 5400,
     }
 
     return items
@@ -468,68 +469,103 @@ function CasePage() {
   }
 
   useLayoutEffect(() => {
-    if (phase !== "spinning") return undefined
-    if (!reelRef.current || !wrapRef.current || !pendingRef.current) return undefined
-    if (!reelItems.length || spinStartedRef.current) return undefined
+    if (phase !== "spinning" || !reelRef.current || !wrapRef.current) return undefined
+    if (!pendingRef.current || !reelItems.length || spinStartedRef.current) return undefined
 
     const reel = reelRef.current
     const wrap = wrapRef.current
     const { winner, winIndex, durationMs } = pendingRef.current
     let frameOne = 0
     let frameTwo = 0
-    let finishTimer = 0
+    let fallbackTimer = 0
+    let settlingTimer = 0
+    let revealTimer = 0
+    let animation = null
     let finalOffset = 0
     let finished = false
-
-    const handleTransitionEnd = (event) => {
-      if (event.target !== reel || event.propertyName !== "transform") return
-      finish()
-    }
+    let disposed = false
 
     const finish = () => {
-      if (finished) return
+      if (finished || disposed) return
       finished = true
-      window.clearTimeout(finishTimer)
+      window.clearTimeout(fallbackTimer)
+      window.clearTimeout(settlingTimer)
       reel.removeEventListener("transitionend", handleTransitionEnd)
-      // Quantize the target before movement: there is no final one-pixel snap.
+
+      // Commit the precise destination before cancelling the filled animation.
       reel.style.transition = "none"
       reel.style.transform = "translate3d(-" + finalOffset + "px, 0, 0)"
+      animation?.cancel()
       reel.style.willChange = "auto"
-      setResultId(winner)
-      setPhase("result")
+      wrap.classList.remove("roulette-window--settling")
+      wrap.classList.add("roulette-window--arrived")
+
+      const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches
+      revealTimer = window.setTimeout(() => {
+        if (disposed) return
+        setResultId(winner)
+        setPhase("result")
+      }, reducedMotion ? 100 : 280)
+    }
+
+    const handleTransitionEnd = (event) => {
+      if (event.target === reel && event.propertyName === "transform") finish()
     }
 
     const start = () => {
-      if (!reel.isConnected) return
-      const items = reel.querySelectorAll(".roulette-item")
-      const winnerItem = items[winIndex]
+      if (disposed || !reel.isConnected) return
+
+      const winnerItem = reel.querySelectorAll(".roulette-item")[winIndex]
       if (!winnerItem) {
         finish()
         return
       }
 
-      const width = wrap.getBoundingClientRect().width || 320
-      const center = winnerItem.offsetLeft + winnerItem.offsetWidth / 2
-      const maxOffset = Math.max(0, reel.scrollWidth - width)
-      const rawOffset = Math.min(Math.max(center - width / 2, 0), maxOffset)
-      const dpr = window.devicePixelRatio || 1
-      finalOffset = Math.round(rawOffset * dpr) / dpr
+      const viewportWidth = wrap.getBoundingClientRect().width || 320
+      const reelWidth = reel.scrollWidth
+      finalOffset = centeredReelOffset({
+        winnerLeft: winnerItem.offsetLeft,
+        winnerWidth: winnerItem.offsetWidth,
+        viewportWidth,
+        reelWidth,
+        devicePixelRatio: window.devicePixelRatio || 1,
+      })
 
       reel.style.transition = "none"
       reel.style.transform = "translate3d(0, 0, 0)"
       void reel.offsetWidth
-
       spinStartedRef.current = true
+
       const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches
-      const effectiveDuration = reducedMotion ? 450 : durationMs
+      if (reducedMotion) {
+        reel.style.transform = "translate3d(-" + finalOffset + "px, 0, 0)"
+        fallbackTimer = window.setTimeout(finish, 100)
+        return
+      }
 
       reel.style.willChange = "transform"
-      reel.addEventListener("transitionend", handleTransitionEnd)
-      reel.style.transition =
-        "transform " + effectiveDuration + "ms cubic-bezier(0.16, 0.72, 0.17, 1)"
-      reel.style.transform = "translate3d(-" + finalOffset + "px, 0, 0)"
-      // Backgrounded Telegram WebViews can miss transitionend.
-      finishTimer = window.setTimeout(finish, effectiveDuration + 280)
+      if (typeof reel.animate === "function") {
+        // Keyframes approximate a continuous velocity curve on the compositor.
+        animation = reel.animate(makeReelKeyframes(finalOffset), {
+          duration: durationMs,
+          easing: "linear",
+          fill: "forwards",
+        })
+        animation.onfinish = finish
+      } else {
+        // Older WebViews still get a predictable eased, GPU-composited fallback.
+        reel.addEventListener("transitionend", handleTransitionEnd)
+        reel.style.transition =
+          "transform " + durationMs + "ms cubic-bezier(0.16, 0.72, 0.17, 1)"
+        reel.style.transform = "translate3d(-" + finalOffset + "px, 0, 0)"
+      }
+
+      settlingTimer = window.setTimeout(() => {
+        if (!disposed) wrap.classList.add("roulette-window--settling")
+      }, Math.max(0, durationMs - 850))
+
+      // Backgrounded Telegram WebViews may not dispatch an animation event.
+      fallbackTimer = window.setTimeout(finish, durationMs + 500)
     }
 
     frameOne = requestAnimationFrame(() => {
@@ -537,11 +573,16 @@ function CasePage() {
     })
 
     return () => {
+      disposed = true
       cancelAnimationFrame(frameOne)
       cancelAnimationFrame(frameTwo)
-      window.clearTimeout(finishTimer)
+      window.clearTimeout(fallbackTimer)
+      window.clearTimeout(settlingTimer)
+      window.clearTimeout(revealTimer)
       reel.removeEventListener("transitionend", handleTransitionEnd)
+      animation?.cancel()
       reel.style.willChange = "auto"
+      wrap.classList.remove("roulette-window--settling", "roulette-window--arrived")
     }
   }, [phase, reelItems])
 

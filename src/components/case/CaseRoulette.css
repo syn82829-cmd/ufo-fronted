@@ -1,273 +1,235 @@
-/* Transparent geometric glass roulette.
-   Winner selection, reel transform and final centering remain controlled by CasePage. */
-
+/* Floating prize strip — no rectangular glass shell.
+   The viewport clips only the moving cards; the marker remains crisp. */
 .roulette-window--premium {
   --roulette-slot-size: clamp(104px, 29vw, 128px);
   --roulette-slot-gap: clamp(10px, 3vw, 14px);
 
-  width: min(calc(100vw - 18px), 560px) !important;
+  position: absolute !important;
+  inset: auto !important;
+  left: 50% !important;
+  top: 50% !important;
+  margin: 0 !important;
+  transform: translate3d(-50%, -50%, 0) !important;
+
+  width: min(100vw, 560px) !important;
   max-width: none !important;
-  height: 184px !important;
-
+  height: 190px !important;
+  display: block !important;
+  overflow: visible !important;
   isolation: isolate;
-  contain: paint;
-  overflow: hidden;
-
-  border: 1px solid rgba(226, 243, 255, 0.32) !important;
-  border-radius: 26px !important;
-
-  background: rgba(151, 188, 224, 0.055) !important;
-  backdrop-filter: blur(10px) saturate(116%);
-  -webkit-backdrop-filter: blur(10px) saturate(116%);
-
-  box-shadow:
-    0 16px 36px rgba(0, 0, 0, 0.20),
-    0 2px 8px rgba(71, 156, 224, 0.055),
-    inset 0 1px 0 rgba(255, 255, 255, 0.22),
-    inset 0 -12px 24px rgba(7, 23, 51, 0.075),
-    inset 1px 0 0 rgba(255, 255, 255, 0.045),
-    inset -1px 0 0 rgba(255, 255, 255, 0.035) !important;
-
-  -webkit-mask-image: none !important;
+  contain: layout style;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
   mask-image: none !important;
-}
-
-/* Stationary transparent glass body, visually separate from moving cards. */
-.roulette-frame {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
+  -webkit-mask-image: none !important;
   pointer-events: none;
+  animation: rouletteFloatIn 300ms ease-out both;
+}
+
+/* Subtle local glow instead of the full-width backing plate. */
+.roulette-center-aura {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 0;
+  width: min(72vw, 310px);
+  height: 162px;
+  transform: translate3d(-50%, -50%, 0);
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0.58;
+  background: radial-gradient(ellipse at center,
+    rgba(74, 160, 255, 0.22) 0%,
+    rgba(52, 124, 234, 0.10) 38%,
+    rgba(30, 78, 186, 0.025) 60%,
+    transparent 78%);
+  transition: opacity 460ms ease;
+}
+
+/* Edge fading belongs to the moving artwork only, not the marker. */
+.roulette-viewport {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
   overflow: hidden;
-  border-radius: inherit;
+  -webkit-mask-image: linear-gradient(90deg,
+    transparent 0%, #000 9%, #000 91%, transparent 100%);
+  mask-image: linear-gradient(90deg,
+    transparent 0%, #000 9%, #000 91%, transparent 100%);
 }
 
-.roulette-frame::before {
-  content: "";
-  position: absolute;
-  inset: 11px;
-  border-radius: 18px;
-
-  border: 1px solid rgba(215, 237, 255, 0.15);
-  background: rgba(26, 53, 88, 0.075);
-  backdrop-filter: blur(7px) saturate(110%);
-  -webkit-backdrop-filter: blur(7px) saturate(110%);
-
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.075),
-    inset 0 10px 22px rgba(255, 255, 255, 0.012),
-    inset 0 -12px 24px rgba(0, 8, 28, 0.095);
-}
-
-.roulette-frame::after {
-  content: "";
-  position: absolute;
-  inset: 1px;
-  border-radius: 25px;
-  border: 1px solid rgba(255, 255, 255, 0.045);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.055),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.055);
-}
-
-/* Straight horizontal glass edges. */
-.roulette-frame-edge {
-  position: absolute;
-  left: 20px;
-  right: 20px;
-  z-index: 3;
-  height: 1px;
-
-  background: rgba(226, 244, 255, 0.38);
-  box-shadow: 0 1px 0 rgba(7, 31, 64, 0.14);
-}
-
-.roulette-frame-edge--top {
-  top: 10px;
-}
-
-.roulette-frame-edge--bottom {
-  bottom: 10px;
-}
-
-/* Moving reel inside the stationary glass body. */
 .roulette-reel--premium {
   position: relative;
-  z-index: 2;
-
+  display: flex;
+  align-items: center;
   height: 100%;
-  gap: var(--roulette-slot-gap) !important;
-  padding: 20px 14px;
+  width: max-content;
+  min-width: max-content;
   box-sizing: border-box;
+  padding: 18px 14px;
+  gap: var(--roulette-slot-gap) !important;
+  transform: translate3d(0, 0, 0);
+  backface-visibility: hidden;
+  /* Set will-change only while the reel is actually moving. */
+  will-change: auto;
+  transition: none;
 }
 
-/* Clear geometric transparent-glass cards. */
 .roulette-item--premium {
   position: relative;
   isolation: isolate;
-
-  width: var(--roulette-slot-size) !important;
-  height: 144px !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   flex: 0 0 var(--roulette-slot-size) !important;
-
-  border: 1px solid rgba(225, 242, 255, 0.27) !important;
-  border-radius: 18px !important;
-
-  background: rgba(191, 216, 239, 0.055) !important;
-  backdrop-filter: blur(8px) saturate(112%);
-  -webkit-backdrop-filter: blur(8px) saturate(112%);
-
-  box-shadow:
-    0 8px 19px rgba(0, 0, 0, 0.18),
-    0 2px 5px rgba(74, 157, 221, 0.035),
-    inset 0 1px 0 rgba(255, 255, 255, 0.19),
-    inset 0 -10px 20px rgba(7, 25, 54, 0.075),
-    inset 1px 0 0 rgba(255, 255, 255, 0.025),
-    inset -1px 0 0 rgba(255, 255, 255, 0.02) !important;
-
+  width: var(--roulette-slot-size) !important;
+  height: 146px !important;
+  box-sizing: border-box;
+  border: 1px solid rgba(181, 222, 255, 0.20) !important;
+  border-radius: 21px !important;
   overflow: hidden;
-  transform: translate3d(0, 0, 0);
+  transform: none !important;
   backface-visibility: hidden;
+  background:
+    radial-gradient(circle at 30% 0%, rgba(201, 231, 255, 0.09), transparent 55%),
+    linear-gradient(155deg, rgba(73, 136, 224, 0.18), rgba(11, 42, 100, 0.20)) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow:
+    0 10px 24px rgba(0, 9, 32, 0.22),
+    inset 0 1px 0 rgba(230, 246, 255, 0.14),
+    inset 0 -1px 0 rgba(17, 47, 98, 0.24) !important;
 }
 
 .roulette-item--premium::before {
   content: "";
   position: absolute;
-  inset: 1px;
   z-index: 2;
+  inset: 1px;
   pointer-events: none;
-  border-radius: 17px;
-  border: 1px solid rgba(255, 255, 255, 0.03);
+  border-radius: inherit;
+  border: 1px solid rgba(255, 255, 255, 0.035);
+  background: linear-gradient(180deg,
+    rgba(255, 255, 255, 0.055), transparent 26%);
 }
 
-/* A restrained light source sits behind the transparent prize image. */
 .roulette-item--premium::after {
   content: "";
   position: absolute;
-  left: 50%;
-  top: 50%;
   z-index: 0;
-  width: 76%;
-  height: 68%;
+  left: 50%;
+  top: 52%;
+  width: 88%;
+  height: 76%;
   transform: translate(-50%, -50%);
   border-radius: 50%;
   pointer-events: none;
-  background: radial-gradient(
-    ellipse at center,
-    rgba(103, 194, 255, 0.12) 0%,
-    rgba(86, 164, 239, 0.045) 46%,
-    rgba(86, 164, 239, 0) 74%
-  );
+  opacity: 0.9;
+  background: radial-gradient(ellipse at center,
+    rgba(123, 205, 255, 0.20) 0%,
+    rgba(79, 159, 249, 0.09) 40%,
+    transparent 74%);
 }
 
 .roulette-png--premium {
   position: relative;
   z-index: 1;
-
-  width: clamp(72px, 21vw, 92px) !important;
-  height: clamp(72px, 21vw, 92px) !important;
-
-  transform: translateZ(0);
+  width: clamp(76px, 22vw, 95px) !important;
+  height: clamp(76px, 22vw, 95px) !important;
+  object-fit: contain;
+  transform: none;
   backface-visibility: hidden;
+  transition: none !important;
   filter:
-    drop-shadow(0 8px 12px rgba(0, 0, 0, 0.20))
-    drop-shadow(0 0 9px rgba(92, 190, 255, 0.15)) !important;
+    drop-shadow(0 10px 14px rgba(0, 11, 33, 0.27))
+    drop-shadow(0 0 9px rgba(110, 194, 255, 0.19)) !important;
 }
 
-/* Structural winner marker, without a highlighted area behind it. */
+/* Keep the existing vertical winner marker, now suspended freely in space. */
 .roulette-line--premium {
+  position: absolute;
+  z-index: 5;
   top: 50% !important;
-  z-index: 7;
-
+  left: 50% !important;
   width: 0 !important;
   height: calc(100% - 20px) !important;
-
+  transform: translate(-50%, -50%);
+  border: 0;
   background: none !important;
   box-shadow: none !important;
   overflow: visible;
+  pointer-events: none;
 }
 
 .roulette-line-core {
   position: absolute;
-  left: 50%;
   top: 0;
   bottom: 0;
-
+  left: 50%;
   width: 2px;
   transform: translateX(-50%);
   border-radius: 999px;
-
-  background: rgba(235, 249, 255, 0.88);
-  box-shadow:
-    0 0 3px rgba(255, 255, 255, 0.38),
-    0 0 7px rgba(112, 203, 255, 0.20);
+  background: rgba(235, 248, 255, 0.90);
+  box-shadow: 0 0 5px rgba(255, 255, 255, 0.39),
+    0 0 12px rgba(111, 200, 255, 0.25);
+  transition: box-shadow 380ms ease, background 380ms ease;
 }
 
 .roulette-line-cap {
   position: absolute;
+  z-index: 1;
   left: 50%;
-  z-index: 2;
-
-  width: 14px;
+  width: 15px;
   height: 2px;
   transform: translateX(-50%);
   border-radius: 999px;
-
-  background: rgba(235, 249, 255, 0.72);
-  box-shadow: none;
+  background: rgba(230, 248, 255, 0.81);
+  box-shadow: 0 0 7px rgba(126, 201, 255, 0.19);
 }
 
-.roulette-line-cap--top {
-  top: -1px;
+.roulette-line-cap--top { top: -1px; }
+.roulette-line-cap--bottom { bottom: -1px; }
+
+.roulette-window--settling .roulette-center-aura { opacity: 0.84; }
+.roulette-window--arrived .roulette-center-aura { opacity: 1; }
+.roulette-window--arrived .roulette-line-core {
+  background: #fff;
+  box-shadow: 0 0 6px rgba(255,255,255,0.65),
+    0 0 18px rgba(123, 220, 255, 0.55);
 }
 
-.roulette-line-cap--bottom {
-  bottom: -1px;
-}
-
-/* Remove obsolete decorative layers even if older markup is cached. */
+/* Old layered rectangle must never return from base styles. */
+.roulette-frame,
+.roulette-frame-edge,
+.roulette-window--premium::before,
+.roulette-window--premium::after,
 .roulette-center-zone,
 .roulette-speed-light,
 .roulette-slot-light,
-.roulette-edge-shade {
-  display: none !important;
+.roulette-edge-shade { display: none !important; }
+
+@keyframes rouletteFloatIn {
+  from { opacity: 0; transform: translate3d(-50%, -50%, 0) scale(0.985); }
+  to { opacity: 1; transform: translate3d(-50%, -50%, 0) scale(1); }
 }
 
 @media (max-width: 420px) {
-  .roulette-window--premium {
-    width: calc(100vw - 12px) !important;
-    height: 178px !important;
-    border-radius: 24px !important;
-  }
+  .roulette-window--premium { height: 184px !important; }
+  .roulette-reel--premium { padding-block: 18px; }
+  .roulette-item--premium { height: 144px !important; border-radius: 20px !important; }
+}
 
-  .roulette-frame::before {
-    border-radius: 17px;
-  }
-
-  .roulette-frame::after {
-    border-radius: 23px;
-  }
-
-  .roulette-reel--premium {
-    padding-top: 19px;
-    padding-bottom: 19px;
-  }
-
-  .roulette-item--premium {
-    height: 140px !important;
-    border-radius: 17px !important;
-  }
-
-  .roulette-item--premium::before {
-    border-radius: 16px;
-  }
+@media (prefers-reduced-motion: reduce) {
+  .roulette-window--premium { animation: none; }
+  .roulette-center-aura,
+  .roulette-line-core { transition: none; }
 }
 
 @media (prefers-reduced-transparency: reduce) {
-  .roulette-window--premium,
-  .roulette-frame::before,
-  .roulette-item--premium {
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-  }
+  .roulette-center-aura { opacity: 0.36; }
 }
