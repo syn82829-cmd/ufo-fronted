@@ -10,17 +10,20 @@ export function useCrashDisplay(crashState) {
   const roundRef = useRef(null)
 
   useEffect(() => {
-    if (animationFrameRef.current) {
-      cancelAnimationFrame(animationFrameRef.current)
-      animationFrameRef.current = null
+    const cleanupFrame = () => {
+      if (animationFrameRef.current != null) {
+        cancelAnimationFrame(animationFrameRef.current)
+        animationFrameRef.current = null
+      }
     }
+    cleanupFrame()
 
     if (!crashState) {
       roundRef.current = null
       setDisplayMultiplier(1)
       setDisplayCountdown(null)
       setShowStartText(false)
-      return
+      return cleanupFrame
     }
 
     const {
@@ -72,29 +75,24 @@ export function useCrashDisplay(crashState) {
       }
 
       updateWaiting()
-      return
+      return cleanupFrame
     }
 
     if (status === "flying") {
       setDisplayCountdown(null)
       setShowStartText(false)
       setDisplayMultiplier(Number(multiplier || 1))
-      return
+      return cleanupFrame
     }
 
     if (status === "crashed") {
       setDisplayCountdown(null)
       setShowStartText(false)
       setDisplayMultiplier(Number(crashPoint || multiplier || 1))
-      return
+      return cleanupFrame
     }
 
-    return () => {
-      if (animationFrameRef.current) {
-        cancelAnimationFrame(animationFrameRef.current)
-        animationFrameRef.current = null
-      }
-    }
+    return cleanupFrame
   }, [crashState])
 
   return {

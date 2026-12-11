@@ -135,3 +135,19 @@
 @media (prefers-reduced-transparency: reduce) {
   .case-card::after, .case-image-wrapper::before, .drop-card::before { opacity: .55; }
 }
+
+
+/* Visible, non-misleading crash connection status. */
+.crash-connection-notice {
+  width: min(100% - 32px, 430px);
+  margin: 0 auto 10px;
+  padding: 10px 14px;
+  box-sizing: border-box;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+  color: rgba(235, 246, 255, 0.94);
+  background: linear-gradient(130deg, rgba(47, 92, 161, 0.48), rgba(11, 33, 76, 0.44));
+  border: 1px solid rgba(151, 196, 252, 0.2);
+  border-radius: 14px;
+}
