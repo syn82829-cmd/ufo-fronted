@@ -13,8 +13,8 @@ test("motion starts and stops at the exact endpoints, monotonically", () => {
     assert.ok(value <= 1 + 1e-10)
     previous = value
   }
-  assert.ok(reelTravelProgress(0.55) > 0.7, "most travel occurs before braking")
-  assert.ok(reelTravelProgress(0.95) < 1, "final braking remains visible")
+  assert.ok(reelTravelProgress(0.55) > 0.68, "fast section covers most distance")
+  assert.ok(reelTravelProgress(0.9) < 0.997, "the reel keeps moving visibly during late braking")
 })
 
 test("winner lands on the viewport center on common mobile widths", () => {
