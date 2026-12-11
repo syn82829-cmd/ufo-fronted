@@ -91,7 +91,7 @@ export function useCrashSocket({
 
     if (
       isCashoutLockedRound &&
-      prevBet?.status === "cashed_out" &&
+      (prevBet?.status === "cashed_out" || prevBet?.status === "cashout_pending") &&
       nextBet?.status !== "cashed_out"
     ) {
       return {
@@ -269,7 +269,7 @@ export function useCrashSocket({
             id: optimisticId,
             roundId: prev?.roundId || currentRoundId,
             amount: numericAmount,
-            status: "active",
+            status: "placing",
             cashout_multiplier: null,
             payout: null,
             profit: null,
@@ -413,46 +413,21 @@ export function useCrashSocket({
 
     cashoutInFlightRef.current = true
     cashedOutRoundRef.current = currentRoundId
-
-    const safeMultiplier = Math.max(1, Number(optimisticMultiplier || crashState?.multiplier || 1))
-    const optimisticPayout = Math.floor(Number(currentBet.amount || 0) * safeMultiplier)
-    const optimisticProfit = Math.max(optimisticPayout - Number(currentBet.amount || 0), 0)
+    setIsCashoutLoading(true)
 
     const applyOptimisticCashout = () => {
-      setProfit(optimisticProfit)
-
+      // Acknowledge the tap immediately, but do not claim funds were paid
+      // until the authoritative cashout response arrives.
       setCrashState((prev) => {
-        if (!prev) return prev
-
+        if (!prev?.myBet || prev.roundId !== currentRoundId) return prev
         return {
           ...prev,
           myBet: {
-            ...(prev?.myBet || {}),
-            cashout_multiplier: safeMultiplier,
-            payout: optimisticPayout,
-            profit: optimisticProfit,
-            status: "cashed_out",
+            ...prev.myBet,
+            status: "cashout_pending",
             isOptimisticCashout: true,
           },
         }
-      })
-
-      setLivePlayers((prev) => {
-        if (!Array.isArray(prev)) return prev
-
-        return prev.map((item) => {
-          if (String(item?.user?.telegram_id) !== String(userId)) {
-            return item
-          }
-
-          return {
-            ...item,
-            status: "cashed_out",
-            cashout_multiplier: safeMultiplier,
-            payout: optimisticPayout,
-            profit: optimisticProfit,
-          }
-        })
       })
     }
 
@@ -474,7 +449,7 @@ export function useCrashSocket({
       incrementBalance?.(payout)
 
       setCrashState((prev) => {
-        if (!prev) return prev
+        if (!prev || prev.roundId !== currentRoundId) return prev
 
         return {
           ...prev,
@@ -511,8 +486,9 @@ export function useCrashSocket({
       setProfit(0)
 
       setCrashState((prev) => {
-        if (!prev) return prev
-
+        if (!prev || prev.roundId !== currentRoundId || prev.myBet?.status !== "cashout_pending") {
+          return prev
+        }
         return {
           ...prev,
           myBet: {

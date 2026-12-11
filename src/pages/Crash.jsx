@@ -1,10 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { useNavigate } from "react-router-dom"
-import Lottie from "lottie-react"
 
 import { useCrashSocket } from "../hooks/useCrashSocket"
-import { useCrashDisplay } from "../hooks/useCrashDisplay"
 import { formatStars } from "../utils/crashHelpers"
+import CrashFlightStage from "../components/crash/CrashFlightStage"
 import { triggerHaptic } from "../utils/haptics"
 import { useUser } from "../context/UserContext"
 import { getPlayerRank } from "../utils/playerRank"
@@ -62,11 +61,6 @@ function Crash() {
     incrementBalance,
     decrementBalance,
   })
-
-  const {
-    displayMultiplier,
-    displayCountdown,
-  } = useCrashDisplay(crashState)
 
   const playerRank = useMemo(() => {
     return getPlayerRank(
@@ -129,10 +123,10 @@ function Crash() {
     }
   }, [isBetInputFocused])
 
-  const numericBet = Math.max(0, Number(betAmount || 0))
+  const numericBet = Math.max(0, Math.floor(Number(betAmount || 0)))
   const userBalance = Number(user?.balance || 0)
   const status = crashState?.status || "waiting"
-  const multiplier = Number(displayMultiplier || 1)
+  const multiplier = Number(crashState?.multiplier || 1)
   const myBet = crashState?.myBet || null
   const cashedOutProfit = Number(profit || myBet?.profit || 0)
 
@@ -142,26 +136,6 @@ function Crash() {
   const isCrashed = status === "crashed"
   const hasEnoughBalance = numericBet <= userBalance
   const isInsufficientBalance = isConnected && isWaiting && numericBet > 0 && !myBet && !hasEnoughBalance
-
-  const flightProgress = Math.min(Math.max(Math.log(Math.max(multiplier, 1)) / Math.log(7), 0), 1)
-  const earlyPush = Math.sin((Math.PI / 2) * flightProgress)
-  const lateLift = flightProgress ** 1.72
-  const arcLift = Math.sin(Math.PI * flightProgress) * 14
-  const rocketX = Math.round(8 + earlyPush * 102)
-  const rocketY = Math.round(-6 - lateLift * 116 - arcLift)
-  const rocketRotation = Math.round(-18 + flightProgress * 38)
-  const rocketScale = (1 + flightProgress * 0.12).toFixed(3)
-  const moonX = Math.round(-flightProgress * 16)
-  const moonY = Math.round(flightProgress * 12)
-
-  const flightSceneStyle = {
-    "--rocket-x": `${rocketX}px`,
-    "--rocket-y": `${rocketY}px`,
-    "--rocket-rotate": `${rocketRotation}deg`,
-    "--rocket-scale": rocketScale,
-    "--moon-x": `${moonX}px`,
-    "--moon-y": `${moonY}px`,
-  }
 
   const canPlaceBet = isConnected && isWaiting && numericBet > 0 && hasEnoughBalance && !myBet && !isBetLoading && !isCashoutLoading
   const canCashout = isConnected && isFlying && myBet?.status === "active" && !isCashoutLoading
@@ -219,6 +193,7 @@ function Crash() {
 
   const mainButtonContent = (() => {
     if (!isConnected) return "Нет соединения"
+    if (isCashoutLoading || myBet?.status === "cashout_pending") return "Подтверждаем..."
     if (myBet && myBet.status === "cashed_out") {
       return (
         <span className="crash-cashout-profit-label">
@@ -227,7 +202,7 @@ function Crash() {
         </span>
       )
     }
-    if (isCashoutLoading) return "Вывод..."
+    if (myBet?.status === "placing") return "Ставка отправлена..."
     if (canCashout) return "Забрать"
     if (myBet && myBet.status === "active" && isWaiting) return "Ставка принята"
     if (isInsufficientBalance) return "Пополнить"
@@ -238,12 +213,6 @@ function Crash() {
     return "Ожидание..."
   })()
 
-  const showUfo = isFlying
-  const showMoon = (isFlying || isCrashed) && moonAnim
-  const showCrashScene = showUfo || showMoon
-  const showBoom = isCrashed && boomAnim
-  const showCrashText = isCrashed && !boomAnim
-  const showCountdown = isWaiting && displayCountdown !== null && displayCountdown > 0
 
   return (
     <div className={`app ${isBetInputFocused ? "crash-input-focused" : ""}`}>
@@ -251,7 +220,7 @@ function Crash() {
         <div className="crash-page-glass-bg" />
 
         <div className="crash-topbar">
-          <div className="crash-topbar-left" onClick={() => { triggerHaptic("light"); navigate("/profile") }}>
+          <div className="crash-topbar-left" role="button" tabIndex={0} aria-label="Открыть профиль" onClick={() => { triggerHaptic("light"); navigate("/profile") }} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); triggerHaptic("light"); navigate("/profile") } }}>
             <div className="crash-topbar-avatar">
               {user.photoUrl ? (
                 <img src={user.photoUrl} alt={user.username} className="crash-topbar-avatar-image" draggable={false} referrerPolicy="no-referrer" />
@@ -288,7 +257,7 @@ function Crash() {
             <img src="/ui/back.PNG" className="crash-header-icon" alt="" draggable={false} />
           </button>
 
-          <button type="button" className="crash-header-btn crash-settings-btn" aria-disabled="true" tabIndex={-1}>
+          <button type="button" className="crash-header-btn crash-settings-btn" aria-label="Правила Rocket Crash" aria-expanded={isSettingsOpen} onClick={() => { triggerHaptic("light"); setIsSettingsOpen((previous) => !previous) }}>
             <img src="/ui/settings.PNG" className="crash-header-icon" alt="" draggable={false} />
           </button>
         </div>
@@ -296,7 +265,7 @@ function Crash() {
         {isSettingsOpen && (
           <div className="crash-settings-panel">
             <div className="crash-settings-title">Rocket Crash</div>
-            <div className="crash-settings-text">Demo-режим ставок будет позже</div>
+            <div className="crash-settings-text">Ставка принимается до старта полёта. Нажмите «Забрать» во время полёта, чтобы отправить запрос на выплату. Результат подтверждается сервером.</div>
           </div>
         )}
 
@@ -308,33 +277,7 @@ function Crash() {
           </div>
         )}
 
-        <div className="crash-flight-zone">
-          <div className={`crash-multiplier ${isCrashed ? "crashed" : ""}`}>x{multiplier.toFixed(2)}</div>
-
-          {showCrashScene && (
-            <div className="crash-flight-scene" style={flightSceneStyle}>
-              {showMoon && (
-                <div className="crash-moon-lottie"><Lottie animationData={moonAnim} loop autoplay /></div>
-              )}
-
-              {showUfo && ufoAnim && (
-                <>
-                  <div className="crash-flight-trail" />
-                  <div className="crash-ufo-lottie flying"><Lottie animationData={ufoAnim} loop autoplay /></div>
-                </>
-              )}
-            </div>
-          )}
-
-          {showBoom && (
-            <div className="crash-boom-lottie" style={flightSceneStyle}>
-              <Lottie animationData={boomAnim} loop={false} autoplay initialSegment={[0, 72]} />
-            </div>
-          )}
-
-          {showCrashText && <div className="crash-center-text crash-word">Crash!</div>}
-          {showCountdown && <div className="crash-center-text crash-countdown">{displayCountdown}</div>}
-        </div>
+        <CrashFlightStage crashState={crashState} isConnected={isConnected} ufoAnim={ufoAnim} moonAnim={moonAnim} boomAnim={boomAnim} />
 
         <div className="crash-bet-zone" ref={betZoneRef}>
           <div className="crash-history-strip">
@@ -370,9 +313,10 @@ function Crash() {
 
             <button
               type="button"
-              className={`crash-bet-btn ${canCashout ? "cashout" : ""} ${isInsufficientBalance ? "topup" : ""}`}
+              className={`crash-bet-btn ${canCashout ? "cashout" : ""} ${isInsufficientBalance ? "topup" : ""} ${(isCashoutLoading || isBetLoading) ? "pending" : ""}`}
               onClick={handleMainAction}
               disabled={!canPlaceBet && !canCashout && !isInsufficientBalance}
+              aria-busy={isCashoutLoading || isBetLoading}
             >
               {mainButtonContent}
             </button>

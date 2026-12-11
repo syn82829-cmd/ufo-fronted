@@ -1,103 +1,106 @@
 import { useEffect, useRef, useState } from "react"
 import { CRASH_WAITING_MS } from "../utils/crashMath"
+import { interpolatedCrashMultiplier } from "../utils/crashPresentation"
 
 export function useCrashDisplay(crashState) {
   const [displayMultiplier, setDisplayMultiplier] = useState(1)
   const [displayCountdown, setDisplayCountdown] = useState(null)
   const [showStartText, setShowStartText] = useState(false)
-
-  const animationFrameRef = useRef(null)
-  const roundRef = useRef(null)
+  const frameRef = useRef(null)
+  const latestRoundRef = useRef(null)
+  const lastDisplayedRef = useRef(1)
 
   useEffect(() => {
-    const cleanupFrame = () => {
-      if (animationFrameRef.current != null) {
-        cancelAnimationFrame(animationFrameRef.current)
-        animationFrameRef.current = null
-      }
-    }
-    cleanupFrame()
+    if (frameRef.current !== null) cancelAnimationFrame(frameRef.current)
+    frameRef.current = null
 
     if (!crashState) {
-      roundRef.current = null
+      latestRoundRef.current = null
+      lastDisplayedRef.current = 1
       setDisplayMultiplier(1)
       setDisplayCountdown(null)
       setShowStartText(false)
-      return cleanupFrame
+      return undefined
     }
 
     const {
-      status,
-      roundNumber,
-      serverTime,
-      countdownStartedAt,
-      crashPoint,
-      multiplier,
-      countdown,
+      status, roundNumber, serverTime, countdownStartedAt,
+      countdown, multiplier, crashPoint,
     } = crashState
 
-    roundRef.current = roundNumber
+    const roundKey = crashState.roundId || roundNumber
+    if (latestRoundRef.current !== roundKey) {
+      latestRoundRef.current = roundKey
+      const initial = status === "crashed"
+        ? Math.max(1, Number(crashPoint || multiplier || 1))
+        : status === "flying"
+          ? Math.max(1, Number(multiplier || 1))
+          : 1
+      lastDisplayedRef.current = initial
+      setDisplayMultiplier(initial)
+    }
 
-    const serverNow = serverTime ? new Date(serverTime).getTime() : Date.now()
-    const localNow = Date.now()
-    const offsetMs = localNow - serverNow
+    const receivedAt = Date.now()
+    const parsedServerTime = serverTime ? Date.parse(serverTime) : NaN
+    const clockOffsetMs = Number.isFinite(parsedServerTime)
+      ? receivedAt - parsedServerTime
+      : 0
+    const countdownStart = countdownStartedAt
+      ? Date.parse(countdownStartedAt)
+      : NaN
+    let lastPaintAt = -Infinity
 
-    if (status === "waiting") {
-      setDisplayMultiplier(1)
+    const paint = (now) => {
+      // Only repaint text every ~50ms; preserve GPU headroom for the Lottie.
+      if (now - lastPaintAt < 50) {
+        frameRef.current = requestAnimationFrame(paint)
+        return
+      }
+      lastPaintAt = now
 
-      const countdownStartMs = countdownStartedAt
-        ? new Date(countdownStartedAt).getTime()
-        : null
-
-      const updateWaiting = () => {
-        if (roundRef.current !== roundNumber) return
-
-        if (!countdownStartMs) {
-          setDisplayCountdown(countdown ?? null)
-          setShowStartText(false)
-          animationFrameRef.current = requestAnimationFrame(updateWaiting)
-          return
+      if (status === "waiting") {
+        if (lastDisplayedRef.current !== 1) {
+          lastDisplayedRef.current = 1
+          setDisplayMultiplier(1)
         }
-
-        const correctedNow = Date.now() - offsetMs
-        const elapsedMs = Math.max(0, correctedNow - countdownStartMs)
-        const remainingMs = Math.max(0, CRASH_WAITING_MS - elapsedMs)
-
-        if (remainingMs <= 120) {
-          setDisplayCountdown(0)
-          setShowStartText(true)
-        } else {
-          setDisplayCountdown(Math.ceil(remainingMs / 1000))
-          setShowStartText(false)
+        const remaining = Number.isFinite(countdownStart)
+          ? Math.max(0, CRASH_WAITING_MS - Math.max(0, Date.now() - clockOffsetMs - countdownStart))
+          : Math.max(0, Number(countdown ?? 0) * 1000)
+        const seconds = remaining <= 120 ? 0 : Math.ceil(remaining / 1000)
+        setDisplayCountdown((prev) => prev === seconds ? prev : seconds)
+        setShowStartText((prev) => prev === (seconds === 0) ? prev : seconds === 0)
+      } else if (status === "flying") {
+        setDisplayCountdown(null)
+        setShowStartText(false)
+        const value = interpolatedCrashMultiplier(crashState, Date.now() - receivedAt)
+        // Each socket update is authoritative. Within a round, never visually
+        // travel backward if two updates arrive with slightly different clocks.
+        const next = Math.max(lastDisplayedRef.current, value)
+        if (Math.floor(next * 100) !== Math.floor(lastDisplayedRef.current * 100)) {
+          setDisplayMultiplier(next)
         }
-
-        animationFrameRef.current = requestAnimationFrame(updateWaiting)
+        lastDisplayedRef.current = next
+      } else {
+        const finalValue = status === "crashed"
+          ? Math.max(1, Number(crashPoint || multiplier || 1))
+          : 1
+        lastDisplayedRef.current = finalValue
+        setDisplayMultiplier((prev) => prev === finalValue ? prev : finalValue)
+        setDisplayCountdown(null)
+        setShowStartText(false)
       }
 
-      updateWaiting()
-      return cleanupFrame
+      if (status === "waiting" || status === "flying") {
+        frameRef.current = requestAnimationFrame(paint)
+      }
     }
 
-    if (status === "flying") {
-      setDisplayCountdown(null)
-      setShowStartText(false)
-      setDisplayMultiplier(Number(multiplier || 1))
-      return cleanupFrame
+    frameRef.current = requestAnimationFrame(paint)
+    return () => {
+      if (frameRef.current !== null) cancelAnimationFrame(frameRef.current)
+      frameRef.current = null
     }
-
-    if (status === "crashed") {
-      setDisplayCountdown(null)
-      setShowStartText(false)
-      setDisplayMultiplier(Number(crashPoint || multiplier || 1))
-      return cleanupFrame
-    }
-
-    return cleanupFrame
   }, [crashState])
 
-  return {
-    displayMultiplier,
-    displayCountdown,
-    showStartText,
-  }
+  return { displayMultiplier, displayCountdown, showStartText }
 }

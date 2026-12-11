@@ -1,0 +1,75 @@
+/* Glow v3: more light below the PNG, never a bright rectangular plate. */
+.case-card::after {
+  opacity: 1 !important;
+  background:
+    radial-gradient(ellipse 47% 13% at 50% 87%,
+      rgba(165, 230, 255, .44), rgba(104, 187, 255, .18) 58%, transparent 92%),
+    radial-gradient(ellipse 73% 70% at 50% 46%,
+      rgba(127, 211, 255, .31), rgba(63, 135, 245, .10) 59%, transparent 86%) !important;
+}
+.case-art-base {
+  border-color: rgba(166, 222, 255, .30);
+  background: radial-gradient(ellipse,
+    rgba(171, 231, 255, .40), rgba(95, 173, 255, .10) 63%, transparent);
+  box-shadow: 0 0 23px rgba(94, 188, 255, .20) !important;
+}
+.case-card .case-image {
+  filter: drop-shadow(0 10px 15px rgba(0, 10, 33, .30))
+    drop-shadow(0 0 15px rgba(119, 205, 255, .28)) !important;
+}
+.case-image-wrapper::before {
+  background: radial-gradient(ellipse,
+    rgba(131, 215, 255, .35), rgba(65, 145, 241, .14) 47%, transparent 79%) !important;
+}
+.drop-card::before {
+  opacity: 1 !important;
+  background: radial-gradient(ellipse,
+    rgba(148, 223, 255, .31), rgba(81, 162, 247, .13) 51%, transparent 81%) !important;
+}
+.drop-card::after {
+  background: radial-gradient(ellipse,
+    rgba(178, 230, 255, .39), rgba(99, 187, 255, .11) 63%, transparent) !important;
+  box-shadow: 0 0 16px rgba(114, 203, 255, .19) !important;
+}
+.drop-card .drop-png,
+.drop-card .result-png,
+.profile-item-image {
+  filter: drop-shadow(0 9px 13px rgba(0, 9, 31, .29))
+    drop-shadow(0 0 14px rgba(121, 205, 255, .29)) !important;
+}
+.roulette-item--premium::after {
+  opacity: 1 !important;
+  background:
+    radial-gradient(ellipse 44% 15% at 50% 84%, rgba(179, 234, 255, .43),
+      rgba(102, 184, 255, .11) 58%, transparent 100%),
+    radial-gradient(ellipse 82% 76% at 50% 45%, rgba(148, 218, 255, .25),
+      rgba(79, 156, 248, .08) 55%, transparent 83%) !important;
+}
+.roulette-window--premium .roulette-center-aura {
+  background: radial-gradient(ellipse at center,
+    rgba(130, 212, 255, .28), rgba(73, 149, 249, .12) 48%, transparent 82%) !important;
+}
+.roulette-window--premium .roulette-png--premium {
+  filter: drop-shadow(0 9px 13px rgba(0, 9, 32, .30))
+    drop-shadow(0 0 14px rgba(142, 217, 255, .28)) !important;
+}
+.live-drop::before {
+  background: radial-gradient(ellipse at center,
+    rgba(158, 218, 255, .39), rgba(81, 172, 255, .13) 60%, transparent) !important;
+}
+.profile-item-visual::before,
+.bonus-card-visual::before,
+.friends-hero-visual::before,
+.friends-stat-lottie-wrap::before {
+  background: radial-gradient(ellipse at center,
+    rgba(139, 217, 255, .30), rgba(68, 153, 249, .10) 55%, transparent 82%) !important;
+}
+.result-size .result-png {
+  filter: drop-shadow(0 12px 16px rgba(0, 9, 33, .35))
+    drop-shadow(0 0 21px rgba(141, 216, 255, .33)) !important;
+}
+@media (prefers-reduced-transparency: reduce) {
+  .case-card::after,
+  .drop-card::before,
+  .roulette-item--premium::after { opacity: .73 !important; }
+}
