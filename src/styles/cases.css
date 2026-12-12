@@ -146,20 +146,5 @@
 .vault.theatre.opening-phase::after,
 .vault.theatre.result-phase::after { display: none; }
 
-/* An unavailable collectible must never be shown with invented drop odds. */
+/* Retain the existing unavailable-item visual treatment. */
 .prize-unavailable { color: #b7a5cb !important; }
-.prize-rarity { color: #c9b6ff; font-size: 10px; line-height: 1.15; }
-
-/* Temporary visual odds mockup; values are price-derived, not server odds. */
-.contents-heading .drop-odds-heading {
-  font-size: 11.5px;
-  color: #d3b9fa;
-  font-weight: 670;
-  white-space: nowrap;
-}
-.prize small.prize-odds {
-  font-size: 11.5px;
-  font-weight: 670;
-  color: #d3b9fa;
-  margin-top: 3px;
-}
