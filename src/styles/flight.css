@@ -62,12 +62,13 @@
   top: 68%; left: 49%;
   transform: translate(calc(-50% + 50% * var(--progress)),calc(-50% - 25% * var(--progress))) rotate(var(--angle));
 }
+.phase-waiting .rocket { animation: none; }
 .phase-waiting .craft { transform: translate(-51%,-47%) rotate(-16deg) scale(.91); }
 .rocket, .burst { position: absolute; inset: 0; }
 .rocket { animation: hover-rocket 2.8s ease-in-out infinite alternate; }
 @keyframes hover-rocket { to { transform: translate3d(0, 3%, 0); } }
 .phase-offline .rocket { opacity: .52; }
-.phase-crashed:not(.still) .rocket { visibility: hidden; }
+.phase-crashed .rocket { visibility: hidden; }
 .plume {
   position: absolute; z-index: -1; top: 74%; left: 25%; height: 145%; width: 24%;
   transform: translateX(-50%) rotate(42deg); transform-origin: 50% top;
@@ -156,3 +157,7 @@
   .expanded .flight-readout { top: 65px; }
   .expanded .phase-label { margin-bottom: 5px; }
 }
+
+/* The game name leads; the round status sits beneath it on the compact card. */
+.compact .flight-readout h1 { margin: 0 0 8px; }
+.compact .flight-readout .phase-label { margin-bottom: 6px; }

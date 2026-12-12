@@ -24,9 +24,11 @@
   -webkit-font-smoothing: antialiased;
   -webkit-text-size-adjust: 100%;
 }
-* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; scrollbar-width: none; }
+*::-webkit-scrollbar { display: none; width: 0; height: 0; }
+html { overflow-x: clip; -ms-overflow-style: none; }
 body, h1, h2, h3, p { margin: 0; }
-body { overscroll-behavior-y: none; overflow-x: clip; }
+body { overscroll-behavior-y: auto; overflow-x: clip; -webkit-overflow-scrolling: touch; }
 img, svg { display: block; flex-shrink: 0; }
 img { object-fit: contain; -webkit-user-drag: none; user-select: none; }
 input, button { margin: 0; font: inherit; color: inherit; border: 0; background: none; padding: 0; }
@@ -117,4 +119,17 @@ p { color: var(--muted); line-height: 1.55; }
 @keyframes breathe { to { opacity: .45; } }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+
+/* Header shortcut: replace the old information icon on case and Crash views. */
+.deposit-shortcut {
+  position: relative; display: inline-flex; align-items: center; justify-content: center;
+  width: 42px; height: 42px; border-radius: 50%;
+  background: #171e32db; border: 1px solid var(--line);
+}
+.deposit-shortcut > .currency-star { width: 27px; height: 27px; }
+.deposit-shortcut > span {
+  position: absolute; right: 0; bottom: 1px; display: grid; place-items: center;
+  width: 19px; height: 19px; border-radius: 50%;
+  color: #061827; background: var(--mint); box-shadow: 0 0 0 2px var(--bg);
 }
