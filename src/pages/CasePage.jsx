@@ -152,11 +152,6 @@ function CaseView({ item }) {
     <main className={'vault' + (busy ? ' theatre' : '') + ((phase === "spinning" || phase === "preparing") ? ' opening-phase' : '') + (showResult ? ' result-phase' : '')} style={{ "--tone": item.tone }}>
       <PageHeader title={item.name} disabled={busy} showDeposit />
       <div className="vault-sky" aria-hidden="true"><div className="constellation" /><i /><i /></div>
-      {!item.free && <button className="mode-toggle" type="button" role="switch"
-        aria-label="Демо-режим" aria-checked={demo} disabled={busy || guest} onClick={switchMode}>
-        <span />Демо-режим
-      </button>}
-
       {!busy ? (
         <>
           <div className="vault-case">
@@ -175,7 +170,12 @@ function CaseView({ item }) {
             </section>
           ) : (
             <>
-              <CaseDropsGrid drops={item.drops} free={item.free} />
+              <CaseDropsGrid drops={item.drops} headerAction={!item.free && (
+                <button className="mode-toggle case-demo-toggle" type="button" role="switch"
+                  aria-label="Демо-режим" aria-checked={demo} disabled={busy || guest} onClick={switchMode}>
+                  <span />Демо-режим
+                </button>
+              )} />
               <section className="case-controls">
                 {!item.free && <div className="case-cost"><span>Цена кейса</span>
                   <strong><Star />{formatStars(item.price)}</strong>
