@@ -1,0 +1,110 @@
+/*
+ * Deposit sheet: preserve the original charcoal look from deposit-polish.css.
+ * Only fix the dock, iOS visual viewport, and keyboard layout.
+ */
+.bottom-nav-shell {
+  transition:
+    transform .34s cubic-bezier(.22, 1, .36, 1),
+    opacity .2s ease-out !important;
+}
+html.ufo-deposit-open .bottom-nav-shell {
+  transform: translate(-50%, calc(100% + 46px)) !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+html.ufo-deposit-open .bottom-nav-shell * {
+  pointer-events: none !important;
+}
+
+.deposit-overlay.deposit-overlay--stable {
+  position: fixed !important;
+  inset: auto 0 auto !important;
+  top: var(--deposit-visible-top, 0px) !important;
+  height: var(--deposit-visible-height, 100dvh) !important;
+  width: 100% !important;
+  overflow: hidden;
+  z-index: 9999 !important;
+  align-items: flex-end;
+  justify-content: center;
+  overscroll-behavior: contain;
+}
+
+.deposit-sheet.deposit-sheet--stable {
+  position: relative;
+  box-sizing: border-box;
+  width: 100% !important;
+  max-height: calc(var(--deposit-visible-height, 100dvh) - 12px) !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: max(20px, env(safe-area-inset-bottom)) !important;
+  touch-action: pan-y;
+}
+.deposit-sheet--stable .deposit-input {
+  font-size: 22px !important; /* prevents Safari focus zoom */
+  caret-color: #80d5ff;
+}
+.deposit-sheet--stable .deposit-input-wrap:focus-within {
+  border-color: rgba(91, 178, 246, .72) !important;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, .20),
+    0 0 0 2px rgba(36, 150, 252, .12) !important;
+}
+.deposit-sheet--stable .deposit-max-btn {
+  touch-action: manipulation;
+}
+.deposit-sheet--stable .deposit-option {
+  touch-action: manipulation;
+}
+.deposit-sheet--stable .deposit-input-error {
+  margin: -4px 0 10px;
+  color: rgba(255, 192, 189, .87);
+  font-size: 13px;
+}
+.deposit-sheet--stable .deposit-error {
+  color: rgba(255, 180, 191, .93) !important;
+  margin: 0 0 12px !important;
+  line-height: 1.35;
+}
+
+/* The sheet stays a compact dark panel anchored to the TOP of the keyboard.
+ * Hide only the horizontal preset strip while entering a custom value;
+ * retain title, tabs, input, total and the original payment CTA.
+ * Do not change DOM elements or remount input on keyboard visibility changes.
+ */
+.deposit-sheet.deposit-sheet--keyboard {
+  animation: none !important;
+  padding-top: 10px !important;
+  padding-bottom: 12px !important;
+}
+.deposit-sheet--keyboard .deposit-handle {
+  margin-bottom: 8px !important;
+}
+.deposit-sheet--keyboard .deposit-header-row {
+  margin-bottom: 9px;
+}
+.deposit-sheet--keyboard .deposit-tabs {
+  margin-bottom: 12px;
+}
+.deposit-sheet--keyboard .deposit-options-scroll {
+  display: none !important;
+}
+.deposit-sheet--keyboard .deposit-receive-line {
+  margin-bottom: 12px;
+}
+.deposit-sheet--keyboard .deposit-close {
+  height: 52px !important;
+}
+
+@media (max-width: 430px) {
+  .deposit-sheet.deposit-sheet--stable {
+    padding-bottom: max(16px, env(safe-area-inset-bottom)) !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bottom-nav-shell,
+  .deposit-sheet.deposit-sheet--stable {
+    transition: none !important;
+    animation: none !important;
+  }
+}
