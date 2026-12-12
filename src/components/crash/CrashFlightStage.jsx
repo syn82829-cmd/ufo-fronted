@@ -48,7 +48,7 @@ function CrashFlightStage({ crashState, expanded, connectionStatus }) {
             {crashed && <Art className="burst" url="/animations/boom.json" active={active}
               initialSegment={CRASH_BURST_SEGMENT} />}
           </div>
-        )
+        )}
       </div>
       <div className="flight-readout">
         {!expanded && <h1>Rocket Crash</h1>}
