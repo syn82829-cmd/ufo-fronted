@@ -18,7 +18,7 @@ export default function CasePage() {
   const item = data?.[id]
   if (!item) return (
     <main className="app">
-      <PageHeader title="Кейс" />
+      <PageHeader title="Кейс" showDeposit />
       {data ? <p className="notice">Кейс недоступен</p> : <CatalogStatus />}
     </main>
   )
@@ -33,7 +33,6 @@ function CaseView({ item }) {
   const location = useLocation()
   const cover = useRef(null)
   const locked = useRef(false)
-  const [info, setInfo] = useState(false)
   const [error, setError] = useState("")
   const [phase, setPhase] = useState("idle")
   const [winner, setWinner] = useState(null)
@@ -85,7 +84,6 @@ function CaseView({ item }) {
     if (needsStars) return deposit()
     locked.current = true
     triggerHaptic("medium")
-    setInfo(false)
     setError("")
     setPhase("preparing")
     window.scrollTo(0, 0)
@@ -152,13 +150,7 @@ function CaseView({ item }) {
 
   return (
     <main className={'vault' + (busy ? ' theatre' : '')} style={{ "--tone": item.tone }}>
-      <PageHeader title={item.name} expanded={info} disabled={busy} onInfo={() => setInfo(!info)} />
-      {info && <section className="info-popup">
-        <h2>Как работает кейс</h2>
-        <p>{item.free ? "Условия бесплатного открытия проверяет сервер."
-          : "Результат платного открытия определяет сервер. У каждого приза указан его шанс. В демо используются те же веса, Stars не списываются, подарок не зачисляется."}</p>
-        <button type="button" className="link" onClick={() => setInfo(false)}>Понятно</button>
-      </section>}
+      <PageHeader title={item.name} disabled={busy} showDeposit />
       <div className="vault-sky" aria-hidden="true"><div className="constellation" /><i /><i /></div>
       {!item.free && <button className="mode-toggle" type="button" role="switch"
         aria-label="Демо-режим" aria-checked={demo} disabled={busy || guest} onClick={switchMode}>

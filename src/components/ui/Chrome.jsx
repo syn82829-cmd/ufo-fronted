@@ -19,6 +19,17 @@ export function Wallet() {
   )
 }
 
+export function DepositShortcut({ disabled = false }) {
+  const openDeposit = useContext(DepositContext)
+  return (
+    <button className="deposit-shortcut" type="button" disabled={disabled}
+      aria-label="Пополнить баланс Stars"
+      onClick={() => { triggerHaptic(); openDeposit?.() }}>
+      <Star /><span><Icon name="plus" size={13} /></span>
+    </button>
+  )
+}
+
 export function AccountBar({ title }) {
   const { user } = useUser()
   const navigate = useNavigate()
@@ -39,7 +50,7 @@ export function AccountBar({ title }) {
   )
 }
 
-export function PageHeader({ title, disabled, expanded, onInfo }) {
+export function PageHeader({ title, disabled, expanded, onInfo, showDeposit = false }) {
   const navigate = useNavigate()
   const location = useLocation()
   return (
@@ -53,10 +64,10 @@ export function PageHeader({ title, disabled, expanded, onInfo }) {
         <Icon name="back" />
       </button>
       <h1>{title}</h1>
-      {onInfo && <button className="icon-btn" type="button" aria-label="Информация" disabled={disabled}
+      {showDeposit ? <DepositShortcut disabled={disabled} /> : onInfo ? <button className="icon-btn" type="button" aria-label="Информация" disabled={disabled}
         aria-expanded={expanded} onClick={() => { triggerHaptic(); onInfo() }}>
         <Icon name={expanded ? "close" : "info"} />
-      </button>}
+      </button> : <span aria-hidden="true" />}
     </header>
   )
 }
