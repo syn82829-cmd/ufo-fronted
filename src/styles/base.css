@@ -26,9 +26,9 @@
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; scrollbar-width: none; }
 *::-webkit-scrollbar { display: none; width: 0; height: 0; }
-html { overflow-x: clip; -ms-overflow-style: none; }
+html { overflow-x: clip; -ms-overflow-style: none; touch-action: pan-x pan-y; }
 body, h1, h2, h3, p { margin: 0; }
-body { overscroll-behavior-y: auto; overflow-x: clip; -webkit-overflow-scrolling: touch; }
+body { overscroll-behavior-y: auto; overflow-x: clip; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y; }
 img, svg { display: block; flex-shrink: 0; }
 img { object-fit: contain; -webkit-user-drag: none; user-select: none; }
 input, button { margin: 0; font: inherit; color: inherit; border: 0; background: none; padding: 0; }
