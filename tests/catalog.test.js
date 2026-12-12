@@ -39,3 +39,20 @@ test("paid result keeps the confirmed inventory id and value, including unfamili
   assert.equal(hat.name, "Witch Hat Nebula Mist")
   assert.throws(() => confirmedDrop({ dropId: "unsh" }, drops))
 })
+
+
+test("zero-chance drops stay visible in every case but cannot win demo rolls", () => {
+  const complete = [
+    { id: "rare", png: "rare", name: "Rare item", chance: 0, priceStars: 10000 },
+    { id: "available", png: "available", name: "Available item", chance: 10, priceStars: 100 },
+    { id: "tail", png: "tail", name: "Tail rare", chance: 0, priceStars: 9000 },
+  ]
+  const merged = mergeCatalog({ version: "complete", cases: [
+    { id: "purplehole", price: 699, drops: complete },
+  ] })
+  assert.deepEqual(merged.purplehole.drops, complete)
+  for (const value of [0, 0.0001, 0.25, 0.5, 0.999999999]) {
+    assert.equal(pickDemo(merged.purplehole.drops, () => value).id, "available")
+  }
+  assert.equal(pickDemo([complete[0], complete[2]]), null)
+})

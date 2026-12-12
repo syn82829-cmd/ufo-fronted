@@ -6,8 +6,8 @@ export function mergeCatalog(data) {
   for (const entry of [...data.cases, inviteCase]) {
     const cover = covers[entry.id]
     if (!cover || !Number.isInteger(entry.price) || !Array.isArray(entry.drops)) continue
-    const drops = entry.drops.filter(drop => drop.id && drop.chance > 0 && drop.png)
-    if (!drops.length || drops.length !== entry.drops.length) continue
+    const drops = entry.drops.filter(drop => drop.id && Number.isFinite(drop.chance) && drop.chance >= 0 && drop.png)
+    if (!drops.length || drops.length !== entry.drops.length || !drops.some(drop => drop.chance > 0)) continue
     const [name, file, tone] = cover
     result[entry.id] = {
       ...entry, name, tone, image: "/orbit/" + file, drops,
@@ -25,12 +25,14 @@ export function displayDrop(drop) {
 }
 
 export function pickDemo(drops, random = Math.random) {
-  let target = random() * drops.reduce((sum, d) => sum + d.chance, 0)
-  for (const d of drops) {
+  const eligible = drops.filter(drop => drop.chance > 0)
+  if (!eligible.length) return null
+  let target = random() * eligible.reduce((sum, d) => sum + d.chance, 0)
+  for (const d of eligible) {
     target -= d.chance
-    if (target <= 0) return d
+    if (target < 0) return d
   }
-  return drops.at(-1)
+  return eligible.at(-1)
 }
 
 // The confirmed inventory item must still render if the local catalogue

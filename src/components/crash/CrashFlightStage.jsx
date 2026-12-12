@@ -7,6 +7,7 @@ import { triggerHaptic } from "../../utils/haptics"
 import { Icon } from "../ui/Icons"
 import Art from "../ui/Art"
 
+const CRASH_BURST_SEGMENT = [0, 72]
 const phases = { waiting: "До старта", flying: "В полёте", crashed: "Раунд завершён" }
 
 function CrashFlightStage({ crashState, expanded, connectionStatus }) {
@@ -43,13 +44,15 @@ function CrashFlightStage({ crashState, expanded, connectionStatus }) {
         <div className="moon"><Art url="/animations/moon.json" active={expanded && active && connected} loop /></div>
         <div className="craft">
           {flying && <div className="plume"><i /><i /><i /></div>}
-          <Art className="rocket" url="/animations/ufo.json" image="/orbit/rocket.webp" active={active && flying} loop />
-          {crashed && <Art className="burst" url="/animations/boom.json" active={active} />}
+          <Art className="rocket" url={active && flying ? "/animations/ufo.json" : null}
+            image="/orbit/rocket.webp" active={active && flying} loop />
+          {crashed && <Art className="burst" url="/animations/boom.json" active={active}
+            initialSegment={CRASH_BURST_SEGMENT} />}
         </div>
       </div>
       <div className="flight-readout">
-        <div className="phase-label"><i />{label}</div>
         {!expanded && <h1>Rocket Crash</h1>}
+        <div className="phase-label"><i />{label}</div>
         <div className={'multiplier' + (value === 'Старт' ? ' start' : '')}
           style={{ "--digits": String(value).length }}>{value}</div>
       </div>

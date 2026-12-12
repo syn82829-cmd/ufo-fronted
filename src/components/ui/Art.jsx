@@ -19,7 +19,7 @@ function requestArt(url) {
 }
 
 // Show the local still while Lottie is loading or if a WebView refuses the file.
-function Art({ url, image, active, loop = false, className = "" }) {
+function Art({ url, image, active, loop = false, className = "", initialSegment }) {
   const [animation, setAnimation] = useState(null)
   const lottie = useRef()
   useEffect(() => {
@@ -39,7 +39,7 @@ function Art({ url, image, active, loop = false, className = "" }) {
   return (
     <div className={'art ' + className} aria-hidden="true">
       {url && animation?.url === url
-        ? <Lottie lottieRef={lottie} animationData={animation.data} autoplay={active} loop={loop}
+        ? <Lottie lottieRef={lottie} animationData={animation.data} autoplay={active} loop={loop} initialSegment={initialSegment}
             rendererSettings={{ progressiveLoad: true, preserveAspectRatio: "xMidYMid meet" }} />
         : image && <img src={image} alt="" draggable={false} />}
     </div>
