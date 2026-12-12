@@ -3,6 +3,12 @@
  * One modal at the document root; no nav showing through, no oversized
  * sheet when the iOS numeric keyboard reduces the visual viewport.
  */
+/* Transition on the visible state too, so both opening and closing animate. */
+.bottom-nav-shell {
+  transition: transform 320ms cubic-bezier(.22, 1, .36, 1),
+    opacity 170ms ease-out !important;
+}
+
 html.ufo-deposit-open .bottom-nav-shell {
   transform: translate(-50%, calc(100% + 42px)) !important;
   opacity: 0 !important;
