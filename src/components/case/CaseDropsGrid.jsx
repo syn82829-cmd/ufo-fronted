@@ -6,12 +6,15 @@ import { triggerHaptic } from "../../utils/haptics"
 import Art from "../ui/Art"
 import { Star } from "../ui/Icons"
 
-export default function CaseDropsGrid({ drops, free }) {
+export default function CaseDropsGrid({ drops, headerAction }) {
   const [selected, setSelected] = useState(null)
   const motion = useMotion()
   return (
     <section className="contents">
-      <div className="contents-heading"><h2>Возможный выигрыш</h2></div>
+      <div className={"contents-heading" + (headerAction ? " has-demo-toggle" : "")}>
+        <h2>Возможный выигрыш</h2>
+        {headerAction}
+      </div>
       <div className="prizes">
         {drops.map(d => {
           const active = selected === d.id
