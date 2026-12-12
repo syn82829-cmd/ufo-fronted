@@ -1,6 +1,6 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { confirmedDrop, displayDrop, mergeCatalog, pickDemo, priceRarity, shortDrop } from "../src/utils/catalog.js"
+import { actualDropPercent, confirmedDrop, displayDrop, formatDetailedPercent, mergeCatalog, pickDemo, priceDisplayShares, priceRarity, shortDrop } from "../src/utils/catalog.js"
 
 const drops = [
   { id: "unsh", png: "unsh", priceStars: 1306, name: "Witch Hat Nebula Mist", chance: 20 },
@@ -66,4 +66,31 @@ test("value-based rarity is separate from zero actual probability", () => {
   ]
   assert.equal(priceRarity(catalogue[2], catalogue), "Эксклюзивный")
   assert.equal(pickDemo(catalogue, () => .99999).id, "medium")
+})
+
+
+test("price indexes are case-specific presentation metrics, not live probability", () => {
+  const full = [
+    { id: "million", priceStars: 1000000, chance: 0 },
+    { id: "rare", priceStars: 10000, chance: 0 },
+    { id: "affordable", priceStars: 100, chance: 95 },
+    { id: "common", priceStars: 20, chance: 5 },
+  ]
+  const values = priceDisplayShares(full)
+  assert.equal(values.length, full.length)
+  assert.ok(Math.abs(values.reduce((sum, x) => sum + x, 0) - 100) < 1e-8)
+  for (let i = 1; i < values.length; i++) assert.ok(values[i] > values[i - 1])
+  assert.equal(actualDropPercent(full[0], 100), 0)
+  assert.equal(formatDetailedPercent(actualDropPercent(full[0], 100)), "0%")
+  assert.equal(actualDropPercent(full[2], 100), 95)
+  assert.ok(values[0] > 0)
+  assert.notDeepEqual(full.map(d => d.chance), values)
+  assert.deepEqual(priceDisplayShares([]), [])
+})
+
+test("small positive real percentages remain visibly nonzero", () => {
+  assert.equal(formatDetailedPercent(0), "0%")
+  assert.notEqual(formatDetailedPercent(0.0000014), "0%")
+  assert.equal(formatDetailedPercent(0.00000003), "<0,000001%")
+  assert.equal(formatDetailedPercent(15.234567), "15,23%")
 })

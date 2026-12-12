@@ -82,3 +82,42 @@ export function priceRarity(drop, drops) {
   if (relative >= .2) return "Необычный"
   return "Обычный"
 }
+
+
+/**
+ * A per-case, price-only display INDEX, NOT winning odds.
+ * All items participate, even the items with a real server weight of zero.
+ * Normalizing inverse item values gives an intuitive 100%-scale comparison.
+ * Never pass this number to pickDemo, payments, or the server.
+ */
+export function priceDisplayShares(drops) {
+  if (!Array.isArray(drops) || !drops.length) return []
+  const validPrices = drops
+    .map(drop => Number(drop?.priceStars))
+    .filter(price => Number.isFinite(price) && price > 0)
+    .sort((a, b) => a - b)
+  const fallbackPrice = validPrices.length ? validPrices[Math.floor(validPrices.length / 2)] : 1
+  const values = drops.map(drop => {
+    const price = Number(drop?.priceStars)
+    const safePrice = Number.isFinite(price) && price > 0 ? price : fallbackPrice
+    return Math.pow(safePrice, -0.9)
+  })
+  const total = values.reduce((sum, value) => sum + value, 0)
+  return values.map(value => 100 * value / total)
+}
+
+// Avoid rounding a positive percentage to "0%" — that would hide nonzero odds.
+export function formatDetailedPercent(value) {
+  if (!(value > 0) || !Number.isFinite(value)) return "0%"
+  if (value < 0.000001) return "<0,000001%"
+  const decimals = value < 0.001 ? 6 : value < 0.01 ? 5 : value < 0.1 ? 4 : value < 1 ? 3 : 2
+  return value.toLocaleString("ru-RU", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: decimals,
+  }) + "%"
+}
+
+export function actualDropPercent(drop, totalChance) {
+  if (!Number.isFinite(totalChance) || totalChance <= 0) return 0
+  return Math.max(0, Number(drop?.chance) || 0) / totalChance * 100
+}
