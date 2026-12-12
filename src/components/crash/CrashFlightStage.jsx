@@ -1,87 +1,65 @@
-import { memo } from "react"
-import Lottie from "lottie-react"
-
+import { memo, useEffect, useRef, useState } from "react"
+import { useNavigate } from "react-router-dom"
 import { useCrashDisplay } from "../../hooks/useCrashDisplay"
+import { useMotion } from "../../hooks/useMotion"
 import { crashFlightPose } from "../../utils/crashPresentation"
+import { triggerHaptic } from "../../utils/haptics"
+import { Icon } from "../ui/Icons"
+import Art from "../ui/Art"
 
-// Keep high-frequency flight updates inside this component. The bet controls,
-// history, balances and player list must not repaint at every animation tick.
-function CrashFlightStage({ crashState, isConnected, ufoAnim, moonAnim, boomAnim }) {
-  const { displayMultiplier, displayCountdown, showStartText } = useCrashDisplay(crashState)
-  const status = crashState?.status || "waiting"
-  const multiplier = Number(displayMultiplier || 1)
-  const isWaiting = status === "waiting"
-  const isFlying = status === "flying"
-  const isCrashed = status === "crashed"
-  const pose = crashFlightPose(multiplier)
-  const flightSceneStyle = {
-    "--rocket-x": pose.x + "px",
-    "--rocket-y": pose.y + "px",
-    "--rocket-rotate": pose.rotate + "deg",
-    "--rocket-scale": pose.scale,
-    "--moon-x": pose.moonX + "px",
-    "--moon-y": pose.moonY + "px",
-    "--flight-intensity": pose.progress.toFixed(3),
-  }
+const phases = { waiting: "До старта", flying: "В полёте", crashed: "Раунд завершён" }
 
-  const showUfo = isConnected && (isWaiting || isFlying)
-  const showMoon = isConnected && (isWaiting || isFlying || isCrashed) && moonAnim
-  const showCrashScene = showUfo || showMoon
-  const showBoom = isConnected && isCrashed && boomAnim
-  const showCrashText = isConnected && isCrashed && !boomAnim
-  const stagePhase = !isConnected ? "offline" : status
-  const showCountdown = isConnected && isWaiting && displayCountdown !== null && displayCountdown > 0
+function CrashFlightStage({ crashState, expanded, connectionStatus }) {
+  const navigate = useNavigate()
+  const scene = useRef(null)
+  const [visible, setVisible] = useState(true)
+  const motion = useMotion()
+  const connected = connectionStatus === "online" && Boolean(crashState?.roundId)
+  const status = connected ? crashState.status : "offline"
+  const { displayCountdown, displayMultiplier, showStartText } = useCrashDisplay(connected ? crashState : null)
+  const flying = status === "flying"
+  const crashed = status === "crashed"
+  const pose = crashFlightPose(displayMultiplier)
+  const active = motion && visible
+  const label = phases[status] || (connectionStatus === "connecting" ? "Подключение" : "Нет связи")
+  const value = !connected ? "—" : status === "waiting"
+    ? showStartText ? "Старт" : (displayCountdown ?? crashState.countdown ?? 5)
+    : "×" + Number(crashed ? crashState.multiplier : displayMultiplier).toFixed(2)
+
+  useEffect(() => {
+    if (!window.IntersectionObserver) return
+    const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting))
+    observer.observe(scene.current)
+    return () => observer.disconnect()
+  }, [])
 
   return (
-<div className={"crash-flight-zone crash-flight-zone--" + stagePhase}>
-          <div className="crash-stage-aura" aria-hidden="true" />
-          <div className="crash-stage-orbit crash-stage-orbit--outer" aria-hidden="true" />
-          <div className="crash-stage-orbit crash-stage-orbit--inner" aria-hidden="true" />
-          <div className="crash-stage-floor" aria-hidden="true" />
-          <div className="crash-stage-stars" aria-hidden="true">
-            <i /><i /><i /><i /><i />
-          </div>
-          <div className="crash-stage-status">
-            <span className="crash-stage-status-dot" aria-hidden="true" />
-            <span>{
-              !isConnected ? "НЕТ СВЯЗИ"
-                : isWaiting ? "ПОДГОТОВКА"
-                : isFlying ? "ПОЛЁТ • LIVE" : "РАУНД ЗАВЕРШЁН"
-            }</span>
-          </div>
-
-          <div className={"crash-multiplier" + (isCrashed ? " crashed" : "")}
-            aria-label={"Множитель " + (isConnected ? multiplier.toFixed(2) : "1.00")}>
-            x{isConnected ? multiplier.toFixed(2) : "1.00"}
-          </div>
-
-          {showCrashScene && (
-            <div className="crash-flight-scene" style={flightSceneStyle}>
-              {showMoon && (
-                <div className="crash-moon-lottie"><Lottie animationData={moonAnim} loop autoplay /></div>
-              )}
-              {showUfo && ufoAnim && (
-                <>
-                  {isFlying && <div className="crash-flight-trail" />}
-                  <div className={"crash-ufo-lottie" + (isFlying ? " flying" : " parked")}>
-                    <Lottie animationData={ufoAnim} loop autoplay />
-                  </div>
-                </>
-              )}
-            </div>
-          )}
-
-          {showBoom && (
-            <div className="crash-boom-lottie" style={flightSceneStyle}>
-              <Lottie animationData={boomAnim} loop={false} autoplay initialSegment={[0, 72]} />
-            </div>
-          )}
-
-          {showCrashText && <div className="crash-center-text crash-word">Crash!</div>}
-          {showCountdown && <div className="crash-center-text crash-countdown">{displayCountdown}</div>}
-          {isWaiting && showStartText && isConnected && <div className="crash-center-text crash-countdown">Старт</div>}
+    <section ref={scene} className={'flight-scene phase-' + status + (active ? '' : ' still')}
+      style={{ "--progress": pose.progress, "--angle": pose.rotate + "deg" }}>
+      <div className="sky" aria-hidden="true">
+        <div className="constellation" />
+        <div className="streaks" />
+        <div className="horizon" />
+        <div className="moon"><Art url="/animations/moon.json" active={expanded && active && connected} loop /></div>
+        <div className="craft">
+          {flying && <div className="plume"><i /><i /><i /></div>}
+          <Art className="rocket" url="/animations/ufo.json" image="/orbit/rocket.webp" active={active && flying} loop />
+          {crashed && <Art className="burst" url="/animations/boom.json" active={active} />}
         </div>
+      </div>
+      <div className="flight-readout">
+        <div className="phase-label"><i />{label}</div>
+        {!expanded && <h1>Rocket Crash</h1>}
+        <div className={'multiplier' + (value === 'Старт' ? ' start' : '')}
+          style={{ "--digits": String(value).length }}>{value}</div>
+      </div>
+      {!expanded && (
+        <button className="flight-link" type="button" aria-label="Открыть Rocket Crash"
+          onClick={() => { triggerHaptic(); navigate("/crash", { state: { fromHome: true } }) }}>
+          <span className="action">{flying ? "Смотреть" : "Играть"}<Icon name="right" size={18} /></span>
+        </button>
+      )}
+    </section>
   )
 }
-
 export default memo(CrashFlightStage)

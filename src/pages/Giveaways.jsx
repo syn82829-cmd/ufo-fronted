@@ -1,6 +1,7 @@
+import { Icon } from "../components/ui/Icons"
 import { useEffect, useRef, useState } from "react"
-import { useNavigate } from "react-router-dom"
 import Lottie from "lottie-react"
+import { useMotion } from "../hooks/useMotion"
 
 import { getReferralState, prepareReferralShare } from "../api"
 import { useUser } from "../context/UserContext"
@@ -8,7 +9,7 @@ import { triggerHaptic } from "../utils/haptics"
 import friendsAnimation from "../assets/animations/frms.json"
 import zarAnimation from "../assets/animations/zar.json"
 import vivAnimation from "../assets/animations/viv.json"
-import "../style.css"
+import { AccountBar } from "../components/ui/Chrome"
 
 const BOT_USERNAME = String(import.meta.env.VITE_BOT_USERNAME || "giftsonbot").replace(/^@/, "")
 const SHARE_CACHE_PREFIX = "gifton_share_"
@@ -18,8 +19,8 @@ function formatNumber(value) {
 }
 
 function Giveaways() {
-  const navigate = useNavigate()
   const { user } = useUser()
+  const motion = useMotion()
   const prepareInFlightRef = useRef(null)
   const [referralState, setReferralState] = useState(null)
   const [preparedShare, setPreparedShare] = useState(null)
@@ -158,17 +159,14 @@ function Giveaways() {
 
   return (
     <div className="app">
+      <AccountBar title="Друзья" />
       <div className="friends-page">
-        <button type="button" className="friends-hero-badge">
-          <span className="friends-hero-badge-text">ЗАРАБАТЫВАЙ С GIFTON</span>
-        </button>
-
         <div className="friends-hero-visual">
-          <Lottie animationData={friendsAnimation} loop autoplay className="friends-hero-lottie" />
+          <Lottie animationData={friendsAnimation} loop={motion} autoplay={motion} key={String(motion)} className="friends-hero-lottie" />
         </div>
 
         <div className="friends-hero-text">
-          Приглашай друзей и получай 15% с их пополнений на свой баланс!
+          Получайте 15% от пополнений друзей, которых пригласили.
         </div>
 
         <button
@@ -184,7 +182,7 @@ function Giveaways() {
           <div className="friends-stat-card">
             <div className="friends-stat-top">
               <div className="friends-stat-lottie-wrap">
-                <Lottie animationData={zarAnimation} loop autoplay className="friends-stat-lottie" />
+                <Lottie animationData={zarAnimation} loop={motion} autoplay={motion} key={String(motion)} className="friends-stat-lottie" />
               </div>
               <span className="friends-stat-value">{totalEarned}</span>
             </div>
@@ -194,7 +192,7 @@ function Giveaways() {
           <div className="friends-stat-card">
             <div className="friends-stat-top">
               <div className="friends-stat-lottie-wrap">
-                <Lottie animationData={vivAnimation} loop autoplay className="friends-stat-lottie" />
+                <Lottie animationData={vivAnimation} loop={motion} autoplay={motion} key={String(motion)} className="friends-stat-lottie" />
               </div>
               <span className="friends-stat-value">{withdrawn}</span>
             </div>
@@ -205,7 +203,7 @@ function Giveaways() {
         <div className="friends-withdraw-card">
           <div className="friends-withdraw-top">
             <div className="friends-withdraw-title-row">
-              <img src="/ui/star.PNG" alt="" className="friends-withdraw-star" draggable={false} />
+              <img src="/orbit/star.webp" alt="" className="friends-withdraw-star" draggable={false} />
               <span className="friends-withdraw-value">{available}</span>
             </div>
             <div className="friends-withdraw-label">Доступно для вывода</div>
@@ -222,7 +220,7 @@ function Giveaways() {
           <div className="friends-referral-card">
             <button type="button" className="friends-referral-code-row" onClick={copyReferralCode}>
               <span className="friends-referral-code">{referralCode}</span>
-              <span className="friends-referral-edit" aria-hidden="true">✎</span>
+              <span className="friends-referral-edit" aria-hidden="true"><Icon name="copy" size={18} /></span>
             </button>
 
             <div className="friends-referral-bonus">
@@ -231,7 +229,7 @@ function Giveaways() {
                 друг получит
                 <span className="friends-referral-star-bonus">
                   +50
-                  <img src="/ui/star.PNG" alt="" className="friends-referral-star" draggable={false} />
+                  <img src="/orbit/star.webp" alt="" className="friends-referral-star" draggable={false} />
                 </span>
               </span>
               <span className="friends-referral-bonus-line">и станет вашим рефералом</span>

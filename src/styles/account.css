@@ -1,0 +1,73 @@
+.profile-page, .bonus-page, .friends-page { animation: appear .28s var(--ease); }
+.profile-tabs, .deposit-tabs {
+  display: flex; padding: 4px; background: var(--panel); border: 1px solid var(--line); border-radius: 17px;
+}
+.profile-tabs { margin: 10px 0 18px; }
+.profile-tab, .deposit-tab { height: 39px; color: var(--muted); font-size: 14px; flex: 1; border-radius: 13px; }
+.profile-tab.active, .deposit-tab.active { color: white; background: #2a3551; box-shadow: inset 0 1px 0 #ffffff17; }
+.profile-items-list, .bonus-tasks-list { display: grid; gap: 10px; }
+.profile-item-row, .friends-stat-card, .friends-withdraw-card, .friends-referral-card,
+.bonus-task-card, .daily-card, .bonus-card {
+  background: var(--panel); border-radius: 21px; border: 1px solid var(--line); padding: 14px;
+}
+.profile-item-row { display: grid; grid-template-columns: 67px 1fr; align-items: center; gap: 12px; }
+.profile-item-visual { padding: 5px; background: radial-gradient(ellipse at 50% 30%, #8359e356, #7757cd1c); border-radius: 15px; }
+.profile-item-image { width: 100%; aspect-ratio: 1; }
+.profile-item-main { min-width: 0; }
+.profile-item-name, .profile-history-title { font-weight: 670; letter-spacing: -.02em; overflow-wrap: anywhere; }
+.profile-item-prices, .profile-item-price, .profile-item-actions, .profile-history-amount, .bonus-task-reward,
+.friends-stat-top, .friends-withdraw-title-row, .friends-referral-code-row, .friends-referral-star-bonus { display: flex; align-items: center; gap: 5px; }
+.profile-item-prices { gap: 12px; color: #d8e2fb; font-weight: 550; font-size: 13px; margin-top: 5px; }
+.profile-item-price-icon, .profile-history-star, .bonus-task-star, .friends-referral-star { width: 21px; height: 21px; }
+.profile-item-actions { grid-column: span 2; gap: 9px; }
+.profile-item-action-btn, .friends-withdraw-btn { padding: 11px 15px; border-radius: 13px; background: #24304a; font-size: 14px; }
+.profile-item-action-btn { flex: 1; }
+.profile-item-action-btn.primary { color: var(--mint); background: #51f8d716; }
+.profile-item-bonus-badge, .profile-item-bonus-timer { font-size: 12px; color: var(--lilac); padding-top: 4px; }
+.profile-history-row, .friends-withdraw-card, .bonus-event-progress-meta, .bonus-task-card, .daily-card {
+  display: flex; justify-content: space-between; align-items: center; gap: 10px;
+}
+.profile-history-row { padding-block: 15px; border-bottom: 1px solid var(--line); }
+.profile-history-date, .friends-stat-label, .friends-referral-hint, .friends-withdraw-label, .bonus-event-progress-meta { font-size: 12px; color: var(--muted); padding-top: 4px; }
+.profile-history-amount { white-space: nowrap; font-weight: 680; }
+.positive { color: var(--mint); }
+.negative { color: var(--hot); }
+.bonus-card, .friends-hero-visual, .daily-card {
+  background: radial-gradient(ellipse at 55% 22%, #6f46db69, transparent 70%),
+    url('/orbit/stars.webp') center / 380px auto, var(--panel);
+}
+.bonus-card { text-align: center; padding: 0 17px 17px; }
+.bonus-card-visual, .friends-hero-visual { display: grid; place-items: center; height: min(185px, 42vw); border-radius: 24px; }
+.bonus-gift-lottie, .friends-hero-lottie { height: min(181px, 40vw); width: 100%; }
+.bonus-event-title, .bonus-section-heading, .friends-referral-title {
+  font-size: 19px; font-weight: 710; letter-spacing: -.035em; margin: 9px 0 13px;
+}
+.bonus-event-title { margin: 0 0 6px; }
+.bonus-event-subtitle, .friends-referral-bonus { font-size: 13px; color: #b7c3dd; line-height: 1.55; }
+.bonus-event-progress { margin: 18px 0 4px; background: var(--raised); border-radius: 8px; overflow: hidden; }
+.bonus-event-progress-fill { height: 6px; background: var(--mint); border-radius: 8px; }
+.bonus-open-sheet-btn, .friends-invite-btn, .deposit-close, .bonus-claim-btn {
+  border-radius: 16px; width: 100%; min-height: 49px; margin-top: 16px; padding: 7px 10px;
+  color: #081727; background: linear-gradient(110deg, #92ffed, #50e8cc); font-weight: 710;
+}
+.bonus-open-sheet-btn { background: linear-gradient(110deg, #decfff, #b299ff); }
+.bonus-tasks-heading { margin-top: 26px; }
+.bonus-task-card { font-size: 14px; text-align: left; padding: 12px; }
+.bonus-task-title { margin-right: auto; }
+.bonus-task-icon { width: 42px; height: 42px; }
+.bonus-task-reward { color: var(--star); }
+.daily-card { margin-top: 15px; padding: 10px; }
+.daily-card > button:first-child { display: flex; align-items: center; text-align: left; gap: 10px; flex: 1; }
+.daily-card img { width: 54px; }
+.daily-card small { display: block; font-size: 12px; margin-top: 2px; color: var(--muted); font-weight: 500; }
+.friends-hero-visual { background-color: #0e162a; }
+.friends-hero-text { margin: 17px auto 0; max-width: 340px; font-weight: 620; font-size: 17px; letter-spacing: -.025em; text-align: center; }
+.friends-stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 20px 0 10px; }
+.friends-stat-card { min-width: 0; padding: 12px; }
+.friends-stat-lottie, .friends-withdraw-star { width: 33px; height: 33px; }
+.friends-stat-value, .friends-withdraw-value { font-size: 21px; font-weight: 720; overflow-wrap: anywhere; }
+.friends-referral-section { margin-top: 24px; }
+.friends-referral-code-row { width: 100%; justify-content: space-between; color: var(--mint); font-weight: 730; font-size: 20px; letter-spacing: .06em; padding: 5px 0 13px; }
+.friends-referral-bonus { border-top: 1px solid var(--line); padding: 12px 0 6px; }
+.friends-referral-bonus-line { display: block; }
+.friends-referral-star-bonus { display: inline-flex; gap: 0; vertical-align: middle; color: var(--star); }

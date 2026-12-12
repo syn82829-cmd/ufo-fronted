@@ -14,11 +14,7 @@ function getTelegramUser() {
     }
   }
 
-  return {
-    id: 999999999,
-    username: "test_user",
-    photoUrl: "",
-  }
+  return null
 }
 
 export function UserProvider({ children }) {
@@ -36,6 +32,11 @@ export function UserProvider({ children }) {
 
   const refreshUser = useCallback(async () => {
     const tgUser = getTelegramUser()
+    if (!tgUser) {
+      // Public previews have no Telegram identity. Never create or debit a shared test account.
+      setIsUserLoading(false)
+      return
+    }
 
     try {
       const dbUser = await createUser({

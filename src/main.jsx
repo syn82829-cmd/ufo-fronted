@@ -1,50 +1,43 @@
-import "./style.css"
-import "./performance.css"
-import "./polish.css"
-import "./result-polish.css"
-import "./friends-polish.css"
-import "./friends-hero-polish.css"
-import "./bonus-polish.css"
-import "./crash-polish.css"
-import "./crash-cta-polish.css"
-import "./crash-glass-history.css"
-import "./deposit-polish.css"
-import "./asset-glow-polish.css"
-import "./case-glass-polish.css"
-import "./background-blur-polish.css"
-import "./ui-motion-polish.css"
-import "./premium-ambient-polish.css"
-import "./ice-glass-system.css"
-import "./glow-v3.css"
-import "./crash-experience.css"
-import "./final-art-direction.css"
-import "./deposit-keyboard-fix.css"
-import "./crash-orbits.css"
+import "@fontsource-variable/inter"
+import "@fontsource/space-grotesk/latin-700.css"
+import "./styles/base.css"
+import "./styles/flight.css"
+import "./styles/catalog.css"
+import "./styles/cases.css"
+import "./styles/account.css"
+import "./styles/sheets.css"
 import React from "react"
 import ReactDOM from "react-dom/client"
 import App from "./App"
 import ErrorBoundary from "./ErrorBoundary"
 import { UserProvider } from "./context/UserContext"
 
-try {
-  const tg = window.Telegram?.WebApp
-
-  if (tg) {
-    tg.ready()
-    tg.expand()
-    tg.requestFullscreen?.()
-    tg.disableVerticalSwipes?.()
-  }
-} catch (err) {
-  console.error("Telegram WebApp init error:", err)
+const tg = window.Telegram?.WebApp
+const syncInsets = () => {
+  const safe = tg?.safeAreaInset
+  const content = tg?.contentSafeAreaInset
+  const style = document.documentElement.style
+  const header = (safe?.top || 0) + (content?.top || 0)
+  const fallback = tg?.initData && !safe && !content && tg?.isFullscreen !== false ? 90 : 0
+  style.setProperty("--tg-top", (header || fallback) + "px")
+  style.setProperty("--tg-bottom", ((safe?.bottom || 0) + (content?.bottom || 0)) + "px")
 }
+
+if (tg) {
+  for (const event of ["safeAreaChanged", "contentSafeAreaChanged", "viewportChanged", "fullscreenChanged"]) {
+    tg.onEvent?.(event, syncInsets)
+  }
+  for (const [method, ...args] of [
+    ["ready"], ["expand"], ["requestFullscreen"], ["disableVerticalSwipes"],
+    ["setHeaderColor", "#070a17"], ["setBackgroundColor", "#070a17"], ["setBottomBarColor", "#0c1122"],
+  ]) {
+    try { tg[method]?.(...args) } catch { /* Older clients may lack this API. */ }
+  }
+}
+syncInsets()
 
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
-    <ErrorBoundary>
-      <UserProvider>
-        <App />
-      </UserProvider>
-    </ErrorBoundary>
+    <ErrorBoundary><UserProvider><App /></UserProvider></ErrorBoundary>
   </React.StrictMode>
 )

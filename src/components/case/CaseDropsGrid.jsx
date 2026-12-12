@@ -1,154 +1,35 @@
-import { useEffect, useMemo, useState } from "react"
-import Lottie from "lottie-react"
+import { useState } from "react"
+import { displayDrop, shortDrop } from "../../utils/catalog"
+import { formatStars } from "../../utils/crashHelpers"
+import { useMotion } from "../../hooks/useMotion"
+import { triggerHaptic } from "../../utils/haptics"
+import Art from "../ui/Art"
+import { Star } from "../ui/Icons"
 
-function cleanPrice(value) {
-  if (value == null || value === "") return "0"
-  return String(value).replace(/[.\s]/g, "")
-}
+const percent = new Intl.NumberFormat("ru-RU", { style: "percent", minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
-function CaseDropsGrid({
-  drops,
-  dropLightTones,
-  activeDrop,
-  handleClick,
-}) {
-  const [activeAnimationState, setActiveAnimationState] = useState({
-    dropId: null,
-    animation: null,
-  })
-
-  const activeDropConfig = useMemo(() => {
-    return (drops || []).find((drop) => drop?.id === activeDrop) || null
-  }, [drops, activeDrop])
-
-  useEffect(() => {
-    let cancelled = false
-    const currentDropId = activeDropConfig?.id || null
-
-    async function loadActiveAnimation() {
-      setActiveAnimationState({
-        dropId: currentDropId,
-        animation: null,
-      })
-
-      if (!activeDropConfig?.lottie || !currentDropId) {
-        return
-      }
-
-      try {
-        const res = await fetch(activeDropConfig.lottie)
-        if (!res.ok) {
-          throw new Error(`Failed to load ${activeDropConfig.lottie}`)
-        }
-
-        const json = await res.json()
-
-        if (!cancelled) {
-          setActiveAnimationState({
-            dropId: currentDropId,
-            animation: json,
-          })
-        }
-      } catch (err) {
-        console.error(`LOTTIE LOAD ERROR [${currentDropId}]`, err)
-
-        if (!cancelled) {
-          setActiveAnimationState({
-            dropId: currentDropId,
-            animation: null,
-          })
-        }
-      }
-    }
-
-    loadActiveAnimation()
-
-    return () => {
-      cancelled = true
-    }
-  }, [activeDropConfig])
-
+export default function CaseDropsGrid({ drops, free }) {
+  const [selected, setSelected] = useState(null)
+  const motion = useMotion()
+  const total = drops.reduce((sum, d) => sum + d.chance, 0)
   return (
-    <div className="casepage-drops">
-      {drops.map((drop) => {
-        const isActive = activeDrop === drop.id
-        const anim =
-          isActive && activeAnimationState.dropId === drop.id
-            ? activeAnimationState.animation
-            : null
-        const hasLottie = Boolean(drop.lottie && anim)
-        const hasPng = Boolean(drop.png)
-
-        return (
-          <div
-            key={drop.id}
-            className={"drop-card drop-tone--" + (dropLightTones?.[drop.id] || "ice")}
-            role="button"
-            tabIndex={0}
-            aria-label={`Посмотреть ${drop.name || drop.id}`}
-            onClick={() => handleClick(drop.id)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter" || event.key === " ") {
-                event.preventDefault()
-                handleClick(drop.id)
-              }
-            }}
-          >
-            {hasLottie ? (
-              <Lottie
-                key={`${drop.id}-active`}
-                animationData={anim}
-                autoplay
-                loop={false}
-                className="drop-lottie"
-              />
-            ) : hasPng ? (
-              <img
-                src={`/drops/${drop.png}.webp`}
-                alt={drop.name || drop.id}
-                className="drop-png"
-                loading="lazy"
-                decoding="async"
-                draggable={false}
-              />
-            ) : (
-              <div className="drop-placeholder" aria-hidden="true" />
-            )}
-
-            <div className="drop-name">{drop.name || drop.id}</div>
-
-            <div className="drop-prices">
-              <span className="drop-price-item">
-                <img
-                  src="/ui/star.PNG"
-                  className="price-icon"
-                  alt=""
-                  loading="lazy"
-                  decoding="async"
-                  draggable={false}
-                />
-                <span>{cleanPrice(drop.priceStars)}</span>
-              </span>
-
-              {drop.priceGems && (
-                <span className="drop-price-item">
-                  <img
-                    src="/ui/ton.PNG"
-                    className="price-icon"
-                    alt=""
-                    loading="lazy"
-                    decoding="async"
-                    draggable={false}
-                  />
-                  <span>{cleanPrice(drop.priceGems)}</span>
-                </span>
-              )}
-            </div>
-          </div>
-        )
-      })}
-    </div>
+    <section className="contents">
+      <div className="contents-heading"><h2>Внутри кейса</h2>{!free && <span>Шанс выпадения</span>}</div>
+      <div className="prizes">
+        {drops.map(d => {
+          const active = selected === d.id
+          return (
+            <button type="button" className={'prize' + (d.png === 'star' ? ' gold' : '')} key={d.id}
+              aria-pressed={active} onClick={() => { triggerHaptic(); setSelected(active ? null : d.id) }}>
+              <Art image={'/drops/' + d.png + '.webp'} url={active ? d.lottie : null} active={active && motion} />
+              <strong>{active ? displayDrop(d) : shortDrop(d)}</strong>
+              {!free && <small>{percent.format(d.chance / total)}</small>}
+              {active && <span className="prize-value"><Star />{formatStars(d.priceStars)}
+                {d.priceGems && <span>{d.priceGems} TON</span>}</span>}
+            </button>
+          )
+        })}
+      </div>
+    </section>
   )
 }
-
-export default CaseDropsGrid

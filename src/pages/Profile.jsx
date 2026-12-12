@@ -1,5 +1,4 @@
-import { useEffect, useMemo, useState } from "react"
-import { useNavigate } from "react-router-dom"
+import { useEffect, useState } from "react"
 import {
   checkBonusChannel,
   getBonusState,
@@ -8,15 +7,13 @@ import {
   getTransactions,
 } from "../api"
 import { useUser } from "../context/UserContext"
-import { getPlayerRank } from "../utils/playerRank"
 import { triggerHaptic } from "../utils/haptics"
-import DepositMenu from "../components/DepositMenu"
-import "../style.css"
+import { channelUrl } from "../utils/channel"
+import { AccountBar } from "../components/ui/Chrome"
 
 const BONUS_REWARD_STORAGE_KEY = "ufo_bonus_reserved_reward"
 
 function Profile() {
-  const navigate = useNavigate()
   const { user, refreshUser } = useUser()
 
   const [activeTab, setActiveTab] = useState("inventory")
@@ -28,20 +25,12 @@ function Profile() {
   const [transactions, setTransactions] = useState([])
   const [isTransactionsLoading, setIsTransactionsLoading] = useState(true)
 
-  const [isDepositOpen, setIsDepositOpen] = useState(false)
 
   const [bonusLockedItem, setBonusLockedItem] = useState(null)
   const [bonusTimeLeftMs, setBonusTimeLeftMs] = useState(0)
   const [isBonusSheetOpen, setIsBonusSheetOpen] = useState(false)
   const [bonusState, setBonusState] = useState(null)
   const [isCheckingChannel, setIsCheckingChannel] = useState(false)
-
-  const playerRank = useMemo(() => {
-    return getPlayerRank(
-      Number(user?.casesOpened || 0),
-      Number(user?.crashGamesPlayed || 0)
-    )
-  }, [user?.casesOpened, user?.crashGamesPlayed])
 
   useEffect(() => {
     async function loadInventory() {
@@ -154,7 +143,7 @@ function Profile() {
     }
 
     loadBonusState()
-  }, [user?.id, bonusLockedItem])
+  }, [user?.id, bonusLockedItem?.id, isBonusSheetOpen])
 
   const handleSellItem = async (itemId) => {
     if (!user?.id || !itemId || sellingItemId) return
@@ -195,11 +184,11 @@ function Profile() {
     const tg = window.Telegram?.WebApp
 
     if (tg?.openTelegramLink) {
-      tg.openTelegramLink("https://t.me/ufomochannel")
+      tg.openTelegramLink(channelUrl(bonusState?.channelUsername))
       return
     }
 
-    window.open("https://t.me/ufomochannel", "_blank")
+    window.open(channelUrl(bonusState?.channelUsername), "_blank")
   }
 
   const handleCheckChannel = async () => {
@@ -272,58 +261,7 @@ function Profile() {
   return (
     <div className="app">
       <div className="profile-page">
-        <div className="profile-topbar">
-          <div className="profile-topbar-left">
-            <div className="profile-topbar-avatar">
-              {user.photoUrl ? (
-                <img
-                  src={user.photoUrl}
-                  alt={user.username}
-                  className="profile-topbar-avatar-image"
-                  draggable={false}
-                  referrerPolicy="no-referrer"
-                />
-              ) : (
-                <span className="profile-topbar-avatar-fallback">
-                  {(user.username?.[0] || "G").toUpperCase()}
-                </span>
-              )}
-            </div>
-
-            <div className="profile-topbar-user">
-              <div className="profile-topbar-name">{user.username}</div>
-
-              <div className="profile-topbar-rank">
-                <img
-                  src={playerRank.image}
-                  alt={playerRank.name}
-                  className="profile-topbar-rank-icon"
-                  draggable={false}
-                />
-                <span className="profile-topbar-rank-text">{playerRank.name}</span>
-              </div>
-            </div>
-          </div>
-
-          <div className="profile-topbar-right">
-            <div className="profile-topbar-balance">
-              <img src="/ui/star.PNG" className="profile-topbar-balance-icon" alt="" />
-              <span>{user.balance}</span>
-            </div>
-
-            <button
-              type="button"
-              className="profile-topbar-plus"
-              onClick={() => {
-                triggerHaptic("light")
-                setIsDepositOpen(true)
-              }}
-            >
-              +
-            </button>
-          </div>
-        </div>
-
+        <AccountBar />
         <div className="profile-tabs">
           <button
             type="button"
@@ -391,7 +329,7 @@ function Profile() {
                               <div className="profile-item-prices">
                                 <span className="profile-item-price">
                                   <img
-                                    src="/ui/star.PNG"
+                                    src="/orbit/star.webp"
                                     className="profile-item-price-icon"
                                     alt=""
                                   />
@@ -422,7 +360,7 @@ function Profile() {
                             <div className="profile-item-prices">
                               <span className="profile-item-price">
                                 <img
-                                  src="/ui/star.PNG"
+                                  src="/orbit/star.webp"
                                   className="profile-item-price-icon"
                                   alt=""
                                 />
@@ -501,7 +439,7 @@ function Profile() {
                     }`}
                   >
                     {formatTransactionSign(item.type)} {formatAmount(item.amount)}
-                    <img src="/ui/star.PNG" className="profile-history-star" alt="" />
+                    <img src="/orbit/star.webp" className="profile-history-star" alt="" />
                   </div>
                 </div>
               ))}
@@ -588,12 +526,6 @@ function Profile() {
           </div>
         </div>
       )}
-
-
-      <DepositMenu
-        isOpen={isDepositOpen}
-        onClose={() => setIsDepositOpen(false)}
-      />
     </div>
   )
 }

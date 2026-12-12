@@ -105,7 +105,7 @@ function DepositMenu({ isOpen, onClose }) {
   const numericAmount = Math.max(0, Math.floor(Number(amount || 0)))
   const bonusPercent = getBonusPercent(numericAmount)
   const creditAmount = getCreditAmount(numericAmount)
-  const canDeposit = numericAmount >= MIN_STARS &&
+  const canDeposit = user.id !== "—" && numericAmount >= MIN_STARS &&
     numericAmount <= MAX_STARS &&
     activeTab === "stars" &&
     !isLoading
@@ -243,6 +243,7 @@ function DepositMenu({ isOpen, onClose }) {
   }
 
   const mainButtonText = (() => {
+    if (user.id === "—") return "Откройте приложение в Telegram"
     if (paymentStatus === "creating") return "Готовим оплату…"
     if (paymentStatus === "invoice") return "Подтвердите в Telegram…"
     if (paymentStatus === "refreshing") return "Обновляем баланс…"
@@ -284,7 +285,7 @@ function DepositMenu({ isOpen, onClose }) {
           <>
             <div className="deposit-label">Сумма пополнения</div>
             <div className="deposit-input-wrap">
-              <img src="/ui/star.PNG" className="deposit-input-icon" alt="" />
+              <img src="/orbit/star.webp" className="deposit-input-icon" alt="" />
               <input ref={inputRef} type="text" inputMode="numeric"
                 pattern="[0-9]*" enterKeyHint="done"
                 className="deposit-input"
@@ -304,7 +305,7 @@ function DepositMenu({ isOpen, onClose }) {
             <div className="deposit-receive-line" aria-live="polite">
               <span>На баланс поступит</span>
               <strong>{formatStars(creditAmount)}</strong>
-              <img src="/ui/star.PNG" className="deposit-receive-star" alt="" />
+              <img src="/orbit/star.webp" className="deposit-receive-star" alt="" />
               {bonusPercent > 0 && (
                 <span className="deposit-current-bonus">+{bonusPercent}%</span>
               )}
@@ -319,7 +320,7 @@ function DepositMenu({ isOpen, onClose }) {
                   disabled={isLoading}>
                   <span className="deposit-option-bonus">+{option.percent}%</span>
                   <span>{formatStars(option.minAmount)}</span>
-                  <img src="/ui/star.PNG" className="deposit-star" alt="" />
+                  <img src="/orbit/star.webp" className="deposit-star" alt="" />
                 </button>
               ))}
             </div>

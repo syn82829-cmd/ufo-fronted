@@ -14,18 +14,23 @@ function getApiHeaders(extra = {}) {
 }
 
 async function apiFetch(path, options = {}) {
-  const res = await fetch(`${API_URL}${path}`, {
-    ...options,
-    headers: getApiHeaders(options.headers || {}),
-  })
-
-  const data = await res.json()
-
-  if (!res.ok) {
-    throw new Error(data?.error || "API request failed")
+  // A lost response must not leave the full-screen opening indefinitely
+  // locked. Never replay a mutation on timeout.
+  const mutation = ["/case/open", "/case/free-open", "/inventory/sell"].includes(path)
+  const controller = mutation ? new AbortController() : null
+  const timer = controller && setTimeout(() => controller.abort(), 25000)
+  try {
+    const res = await fetch(`${API_URL}${path}`, {
+      ...options,
+      signal: controller?.signal || options.signal,
+      headers: getApiHeaders(options.headers || {}),
+    })
+    const data = await res.json()
+    if (!res.ok) throw new Error(data?.error || "API request failed")
+    return data
+  } finally {
+    if (timer) clearTimeout(timer)
   }
-
-  return data
 }
 
 // СОЗДАНИЕ / ПОЛУЧЕНИЕ ПОЛЬЗОВАТЕЛЯ
@@ -56,7 +61,7 @@ export async function getBalance(userId) {
 }
 
 // ОТКРЫТИЕ КЕЙСА
-export async function openCaseRequest({ telegram_id, caseId }) {
+export async function openCaseRequest({ telegram_id, caseId, catalogVersion }) {
   if (!telegram_id || !caseId) {
     throw new Error("telegram_id and caseId are required")
   }
@@ -69,6 +74,7 @@ export async function openCaseRequest({ telegram_id, caseId }) {
     body: JSON.stringify({
       telegram_id,
       caseId,
+      catalogVersion,
     }),
   })
 }
@@ -334,4 +340,8 @@ export async function prepareReferralShare({ telegram_id, referral_code }) {
     },
     body: JSON.stringify({ telegram_id, referral_code }),
   })
+}
+
+export function getCaseCatalog(signal) {
+  return apiFetch("/case/catalog", { signal, cache: "no-cache" })
 }

@@ -1,29 +1,17 @@
-import { useEffect, useMemo, useRef, useState } from "react"
-import { useNavigate } from "react-router-dom"
-
-import { useCrashSocket } from "../hooks/useCrashSocket"
+import { useContext, useEffect, useMemo, useRef, useState } from "react"
+import { useOutletContext } from "react-router-dom"
 import { formatStars } from "../utils/crashHelpers"
-import CrashFlightStage from "../components/crash/CrashFlightStage"
+import { getPlayerRank } from "../utils/playerRank"
 import { triggerHaptic } from "../utils/haptics"
 import { useUser } from "../context/UserContext"
-import { getPlayerRank } from "../utils/playerRank"
-import "../style.css"
+import { DepositContext, Wallet } from "../components/ui/Chrome"
+import { Icon, Star } from "../components/ui/Icons"
 
 const CRASH_BET_STORAGE_KEY = "ufo_crash_last_bet"
 
-async function loadLottieJson(path) {
-  const res = await fetch(path)
-
-  if (!res.ok) {
-    throw new Error(`Failed to load ${path}: ${res.status}`)
-  }
-
-  return res.json()
-}
-
-function Crash() {
-  const navigate = useNavigate()
-  const { user, refreshUser, incrementBalance, decrementBalance } = useUser()
+export default function Crash() {
+  const deposit = useContext(DepositContext)
+  const { user } = useUser()
 
   const savedCrashBet = useMemo(() => {
     try {
@@ -38,10 +26,6 @@ function Crash() {
   const [actionError, setActionError] = useState("")
   const betZoneRef = useRef(null)
 
-  const [ufoAnim, setUfoAnim] = useState(null)
-  const [boomAnim, setBoomAnim] = useState(null)
-  const [moonAnim, setMoonAnim] = useState(null)
-  const [isSettingsOpen, setIsSettingsOpen] = useState(false)
   const [betAmount, setBetAmount] = useState(savedCrashBet || "100")
   const [isInitialDefaultBet, setIsInitialDefaultBet] = useState(!savedCrashBet)
   const [isBetInputFocused, setIsBetInputFocused] = useState(false)
@@ -56,53 +40,7 @@ function Crash() {
     isCashoutLoading,
     placeBet,
     cashout,
-  } = useCrashSocket({
-    userId: user?.id,
-    refreshUser,
-    user,
-    incrementBalance,
-    decrementBalance,
-  })
-
-  const playerRank = useMemo(() => {
-    return getPlayerRank(
-      Number(user?.casesOpened || 0),
-      Number(user?.crashGamesPlayed || 0)
-    )
-  }, [user?.casesOpened, user?.crashGamesPlayed])
-
-  useEffect(() => {
-    let cancelled = false
-
-    async function loadCrashAnimations() {
-      try {
-        const [ufoData, boomData, moonData] = await Promise.allSettled([
-          loadLottieJson("/animations/ufo.json"),
-          loadLottieJson("/animations/boom.json"),
-          loadLottieJson("/animations/moon.json"),
-        ])
-
-        if (cancelled) return
-
-        if (ufoData.status === "fulfilled") setUfoAnim(ufoData.value)
-        else console.error("CRASH UFO LOTTIE LOAD ERROR:", ufoData.reason)
-
-        if (boomData.status === "fulfilled") setBoomAnim(boomData.value)
-        else console.error("CRASH BOOM LOTTIE LOAD ERROR:", boomData.reason)
-
-        if (moonData.status === "fulfilled") setMoonAnim(moonData.value)
-        else console.error("CRASH MOON LOTTIE LOAD ERROR:", moonData.reason)
-      } catch (err) {
-        console.error("CRASH LOTTIE LOAD ERROR:", err)
-      }
-    }
-
-    loadCrashAnimations()
-
-    return () => {
-      cancelled = true
-    }
-  }, [])
+  } = useOutletContext()
 
   useEffect(() => {
     if (!isBetInputFocused) return undefined
@@ -131,17 +69,15 @@ function Crash() {
     return () => window.clearTimeout(timer)
   }, [actionError])
 
-  const numericBet = Math.max(0, Math.floor(Number(betAmount || 0)))
+  const numericBet = /^\d+$/.test(betAmount) && Number.isSafeInteger(Number(betAmount)) ? Number(betAmount) : 0
   const userBalance = Number(user?.balance || 0)
   const status = crashState?.status || "waiting"
-  const multiplier = Number(crashState?.multiplier || 1)
   const myBet = crashState?.myBet || null
   const cashedOutProfit = Number(profit || myBet?.profit || 0)
 
   const isConnected = connectionStatus === "online" && Boolean(crashState?.roundId)
   const isWaiting = status === "waiting"
   const isFlying = status === "flying"
-  const isCrashed = status === "crashed"
   const hasEnoughBalance = numericBet <= userBalance
   const isInsufficientBalance = isConnected && isWaiting && numericBet > 0 && !myBet && !hasEnoughBalance
 
@@ -176,8 +112,7 @@ function Crash() {
     setActionError("")
 
     if (isInsufficientBalance) {
-      triggerHaptic("light")
-      navigate("/profile")
+      deposit()
       return
     }
 
@@ -211,205 +146,70 @@ function Crash() {
     }
   }
 
-  const mainButtonContent = (() => {
-    if (!isConnected) return "Нет соединения"
-    if (isCashoutLoading || myBet?.status === "cashout_pending") return "Подтверждаем..."
-    if (myBet && myBet.status === "cashed_out") {
-      return (
-        <span className="crash-cashout-profit-label">
-          <img src="/ui/star.PNG" alt="" className="crash-cashout-profit-star" draggable={false} />
-          <span>{formatStars(cashedOutProfit)}</span>
-        </span>
-      )
-    }
-    if (myBet?.status === "placing") return "Ставка отправлена..."
-    if (canCashout) return "Забрать"
-    if (myBet && myBet.status === "active" && isWaiting) return "Ставка принята"
-    if (isInsufficientBalance) return "Пополнить"
-    if (isBetLoading && !myBet) return "Ставка..."
-    if (isWaiting) return "Сделать ставку"
-    if (isFlying && !myBet) return "Раунд идет"
-    if (isCrashed) return "Ожидание..."
-    return "Ожидание..."
-  })()
-
+  const guest = user.id === "—"
+  const observing = isConnected && (isFlying || guest) && !myBet && !isBetLoading
+  const label = !isConnected ? "Нет связи"
+    : isCashoutLoading || myBet?.status === "cashout_pending" ? "Подтверждаем…"
+    : myBet?.status === "cashed_out" ? "Забрано"
+    : isBetLoading || myBet?.status === "placing" ? "Отправляем…"
+    : canCashout ? "Забрать"
+    : myBet && isWaiting ? "Ставка принята"
+    : isInsufficientBalance ? "Пополнить"
+    : isWaiting ? "Сделать ставку" : "Ставки закрыты"
 
   return (
-    <div className={`app ${isBetInputFocused ? "crash-input-focused" : ""}`}>
-      <div className="crash-page">
-        <div className="crash-page-glass-bg" />
-
-        <div className="crash-topbar">
-          <div className="crash-topbar-left" role="button" tabIndex={0} aria-label="Открыть профиль" onClick={() => { triggerHaptic("light"); navigate("/profile") }} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); triggerHaptic("light"); navigate("/profile") } }}>
-            <div className="crash-topbar-avatar">
-              {user.photoUrl ? (
-                <img src={user.photoUrl} alt={user.username} className="crash-topbar-avatar-image" draggable={false} referrerPolicy="no-referrer" />
-              ) : (
-                <span className="crash-topbar-avatar-fallback">{(user.username?.[0] || "G").toUpperCase()}</span>
-              )}
-            </div>
-
-            <div className="crash-topbar-user">
-              <div className="crash-topbar-name">{user.username}</div>
-              <div className="crash-topbar-rank">
-                <img src={playerRank.image} alt={playerRank.name} className="crash-topbar-rank-icon" draggable={false} />
-                <span className="crash-topbar-rank-text">{playerRank.name}</span>
-              </div>
-            </div>
-          </div>
-
-          <div className="crash-topbar-right">
-            <div className="crash-topbar-balance-wrap">
-              <div className="crash-topbar-balance">
-                <img src="/ui/star.PNG" className="crash-topbar-balance-icon" alt="" />
-                <span>{user.balance}</span>
-              </div>
-            </div>
-
-            <button type="button" className="crash-topbar-plus" onClick={() => { triggerHaptic("light"); navigate("/profile") }}>
-              +
-            </button>
-          </div>
+    <div className="crash-controls">
+      <div className="history" aria-label="Последние раунды">
+        {crashHistory.map(round => (
+          <span key={round.roundNumber} className={round.multiplier >= 2 ? "high" : ""}>
+            ×{Number(round.multiplier).toFixed(2)}
+          </span>
+        ))}
+      </div>
+      <section className="bet" ref={betZoneRef}>
+        <div className="bet-title">
+          {observing ? <><Icon name="eye" size={18} />Вы наблюдаете</>
+            : !isConnected ? (connectionStatus === "connecting" ? "Подключение…" : "Восстанавливаем связь…")
+            : myBet?.status === "cashed_out" ? "Прибыль"
+            : myBet ? "Ваша ставка" : "Ставка"}
+          <Wallet />
         </div>
-
-        <div className="crash-header-actions">
-          <button type="button" className="crash-header-btn crash-back-btn" onClick={() => { triggerHaptic("light"); navigate(-1) }}>
-            <img src="/ui/back.PNG" className="crash-header-icon" alt="" draggable={false} />
-          </button>
-
-          <button type="button" className="crash-header-btn crash-settings-btn" aria-label="Правила Rocket Crash" aria-expanded={isSettingsOpen} onClick={() => { triggerHaptic("light"); setIsSettingsOpen((previous) => !previous) }}>
-            <img src="/ui/settings.PNG" className="crash-header-icon" alt="" draggable={false} />
-          </button>
-        </div>
-
-        {isSettingsOpen && (
-          <div className="crash-settings-panel">
-            <div className="crash-settings-title">Rocket Crash</div>
-            <div className="crash-settings-text">Ставка принимается до старта полёта. Нажмите «Забрать» во время полёта, чтобы отправить запрос на выплату. Результат подтверждается сервером.</div>
+        {observing ? <div className="closed"><Icon name="lock" size={17} />{guest ? "Ставки доступны в Telegram" : "Ставки закрыты"}</div> : (
+          <div className="bet-actions">
+            <label className="bet-value">
+              <Star />
+              <input ref={betInputRef} type="text" inputMode="numeric" autoComplete="off"
+                aria-label="Размер ставки в Stars"
+                value={myBet?.status === "cashed_out" ? formatStars(cashedOutProfit) : myBet?.amount ?? betAmount}
+                onFocus={handleBetFocus} onChange={handleBetChange} onBlur={handleBetBlur}
+                disabled={!isConnected || !isWaiting || !!myBet || isBetLoading} placeholder="Сумма" />
+            </label>
+            <button type="button" className="action" disabled={!canPlaceBet && !canCashout && !isInsufficientBalance}
+              onClick={handleMainAction} aria-busy={isCashoutLoading || isBetLoading}>{label}</button>
           </div>
         )}
-
-        {!isConnected && (
-          <div className="crash-connection-notice" role="status">
-            {connectionStatus === "connecting"
-              ? "Подключение к Rocket Crash…"
-              : "Rocket Crash временно недоступен. Переподключение…"}
-          </div>
+        {actionError && <p className="error" role="alert">{actionError}</p>}
+      </section>
+      <section className="round-players">
+        <h2>Ставки раунда <span>{isConnected ? livePlayers.length : "—"}</span></h2>
+        {(!isConnected || !livePlayers.length) && (
+          <div className="empty"><Icon name="friends" size={24} />{isConnected
+            ? "В этом раунде пока нет ставок" : "Ставки появятся после подключения"}</div>
         )}
-
-        <CrashFlightStage crashState={crashState} isConnected={isConnected} ufoAnim={ufoAnim} moonAnim={moonAnim} boomAnim={boomAnim} />
-
-        <div className="crash-bet-zone" ref={betZoneRef}>
-          <div className="crash-history-strip">
-            {(crashHistory || []).map((round) => {
-              const value = Number(round?.multiplier || 1)
-              const tone = value >= 3 ? "hot" : value >= 2 ? "good" : "low"
-
-              return (
-                <div key={`${round.roundNumber}-${round.multiplier}`} className={`crash-history-chip ${tone}`}>
-                  x{value.toFixed(2)}
-                </div>
-              )
-            })}
-          </div>
-
-          <div className="crash-bet-controls">
-            <div className="crash-bet-input-wrap">
-              <img src="/ui/star.PNG" className="crash-bet-input-icon" alt="" />
-              <input
-                ref={betInputRef}
-                type="number"
-                min="1"
-                inputMode="numeric"
-                className="crash-bet-input"
-                value={betAmount}
-                onFocus={handleBetFocus}
-                onBlur={handleBetBlur}
-                onChange={handleBetChange}
-                disabled={!isConnected || !isWaiting || !!myBet || isBetLoading}
-                placeholder="Ставка"
-              />
+        {isConnected && livePlayers.map(item => {
+          const player = item.user || {}
+          return (
+            <div className="player" key={item.id}>
+              <span className="avatar">{(player.username || "Г").charAt(0).toUpperCase()}</span>
+              <span className="identity"><b>{player.username || "Гость"}</b>
+                <small>{getPlayerRank(player.casesOpened, player.crashGamesPlayed).name}</small>
+              </span>
+              {item.status === "cashed_out" && <span className="paid">×{Number(item.cashout_multiplier).toFixed(2)}</span>}
+              <span className="amount"><Star />{formatStars(item.amount)}</span>
             </div>
-
-            <button
-              type="button"
-              className={`crash-bet-btn ${canCashout ? "cashout" : ""} ${isInsufficientBalance ? "topup" : ""} ${(isCashoutLoading || isBetLoading) ? "pending" : ""}`}
-              onClick={handleMainAction}
-              disabled={!canPlaceBet && !canCashout && !isInsufficientBalance}
-              aria-busy={isCashoutLoading || isBetLoading}
-            >
-              {mainButtonContent}
-            </button>
-          </div>
-        </div>
-
-        {actionError && <p className="crash-action-error" role="alert">{actionError}</p>}
-
-        <div className="crash-live-block">
-          <div className="crash-live-title">Live ставки</div>
-
-          <div className="crash-live-list">
-            {livePlayers.length === 0 && (
-              <div className="crash-live-empty" role="status">
-                {isConnected ? "В этом раунде пока нет активных ставок" : "Ставки появятся после подключения"}
-              </div>
-            )}
-            {livePlayers.map((item) => {
-              const liveUser = item.user || {}
-              const rank = getPlayerRank(Number(liveUser.casesOpened || 0), Number(liveUser.crashGamesPlayed || 0))
-
-              return (
-                <div key={item.id} className="crash-live-row">
-                  <div className="crash-live-user">
-                    <div className="crash-live-avatar"><span className="crash-live-avatar-fallback">{(liveUser.username?.[0] || "G").toUpperCase()}</span></div>
-                    <div className="crash-live-meta">
-                      <div className="crash-live-rank">
-                        <img src={rank.image} alt={rank.name} className="crash-live-rank-icon" draggable={false} />
-                        <span className="crash-live-rank-text">{rank.name}</span>
-                      </div>
-                      <div className="crash-live-name">{liveUser.username || "Unknown"}</div>
-                    </div>
-                  </div>
-
-                  <div className="crash-live-bet">
-                    <img src="/ui/star.PNG" className="crash-live-bet-icon" alt="" />
-                    <span>{formatStars(item.amount)}</span>
-                  </div>
-                </div>
-              )
-            })}
-          </div>
-        </div>
-      </div>
-
-      <div className={`bottom-nav-shell ${isBetInputFocused ? "crash-keyboard-hidden" : ""}`}>
-        <div className="bottom-nav">
-          <div className="nav-item" onClick={() => { triggerHaptic("light"); navigate("/bonus") }}>
-            <img src="/ui/cupnav.PNG" alt="" className="nav-icon" />
-            <span>Награды</span>
-          </div>
-
-          <div className="nav-item" onClick={() => { triggerHaptic("light"); navigate("/giveaways") }}>
-            <img src="/ui/frnav.PNG" alt="" className="nav-icon" />
-            <span>Друзья</span>
-          </div>
-
-          <div className="nav-item" onClick={() => { triggerHaptic("light"); navigate("/") }}>
-            <img src="/ui/main.PNG" alt="" className="nav-icon" />
-            <span>Главная</span>
-          </div>
-        </div>
-
-        <div className="floating-profile" onClick={() => { triggerHaptic("light"); navigate("/profile") }}>
-          {user?.photoUrl ? (
-            <img src={user.photoUrl} alt={user.username} className="floating-profile-image" draggable={false} referrerPolicy="no-referrer" />
-          ) : (
-            <span className="floating-profile-fallback">{(user?.username?.[0] || "G").toUpperCase()}</span>
-          )}
-        </div>
-      </div>
+          )
+        })}
+      </section>
     </div>
   )
 }
-
-export default Crash

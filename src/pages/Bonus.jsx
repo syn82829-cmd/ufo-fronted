@@ -1,23 +1,19 @@
 import { useEffect, useRef, useState } from "react"
 import { useNavigate } from "react-router-dom"
 import Lottie from "lottie-react"
+import { useMotion } from "../hooks/useMotion"
 
 import { checkBonusChannel, getBonusState, getReferralState, prepareReferralShare, reserveBonusGift } from "../api"
 import { useUser } from "../context/UserContext"
 import { triggerHaptic } from "../utils/haptics"
-import DepositMenu from "../components/DepositMenu"
 import podarokAnimation from "../assets/animations/podarok.json"
-import "../style.css"
+import { channelUrl } from "../utils/channel"
+import { AccountBar } from "../components/ui/Chrome"
 
 const BONUS_REWARD_STORAGE_KEY = "ufo_bonus_reserved_reward"
 const BOT_USERNAME = String(import.meta.env.VITE_BOT_USERNAME || "giftsonbot").replace(/^@/, "")
-const CHANNEL_URL = "https://t.me/giftonchanneI"
 const SHARE_CACHE_PREFIX = "gifton_share_"
 const DAILY_GIFT_LIMIT = 500
-const DAILY_GIFT_VISUAL_BASE = 237
-const DAILY_GIFT_VISUAL_DAILY_GROWTH = 15
-const DAILY_GIFT_VISUAL_START_AT = new Date("2026-07-02T00:00:00.000Z").getTime()
-const DAY_MS = 24 * 60 * 60 * 1000
 
 const bonusTasks = [
   { id: "invite_friend", title: "Пригласите друга", reward: 3, iconSrc: "/ui/ref.webp" },
@@ -25,37 +21,17 @@ const bonusTasks = [
   { id: "vote_channel", title: "Проголосуйте за канал", reward: 2, iconSrc: "/ui/golos.webp" },
 ]
 
-function getVisualDailyGiftCount() {
-  const now = Date.now()
-  const dayIndex = Math.max(0, Math.floor((now - DAILY_GIFT_VISUAL_START_AT) / DAY_MS))
-
-  if (dayIndex <= 0) return DAILY_GIFT_VISUAL_BASE
-
-  const currentDayStart = DAILY_GIFT_VISUAL_START_AT + dayIndex * DAY_MS
-  const currentDayProgress = Math.max(0, Math.min(now - currentDayStart, DAY_MS)) / DAY_MS
-  const previousDaysGrowth = Math.max(dayIndex - 1, 0) * DAILY_GIFT_VISUAL_DAILY_GROWTH
-  const todayGrowth = Math.floor(currentDayProgress * DAILY_GIFT_VISUAL_DAILY_GROWTH)
-
-  return Math.min(
-    DAILY_GIFT_LIMIT,
-    DAILY_GIFT_VISUAL_BASE + previousDaysGrowth + todayGrowth
-  )
-}
-
 function Bonus() {
   const navigate = useNavigate()
   const { user } = useUser()
+  const motion = useMotion()
   const reserveInFlightRef = useRef(false)
   const shareInFlightRef = useRef(null)
 
-  const [bonusState, setBonusState] = useState({
-    claimedCount: getVisualDailyGiftCount(),
-    claimedLimit: DAILY_GIFT_LIMIT,
-    dailyGiftReservedToday: false,
-  })
+  const [bonusState, setBonusState] = useState(null)
+  const [reservation, setReservation] = useState("")
   const [referralCode, setReferralCode] = useState("")
   const [preparedShare, setPreparedShare] = useState(null)
-  const [isDepositOpen, setIsDepositOpen] = useState(false)
 
   useEffect(() => {
     async function loadBonusState() {
@@ -64,23 +40,12 @@ function Bonus() {
       try {
         const [bonusData, referralData] = await Promise.all([
           getBonusState(user.id),
-          getReferralState(user.id),
+          getReferralState(user.id).catch(() => null),
         ])
-
-        const visualCount = getVisualDailyGiftCount()
-        setBonusState({
-          ...bonusData,
-          claimedCount: Math.max(Number(bonusData?.claimedCount || 0), visualCount),
-          claimedLimit: Number(bonusData?.claimedLimit || DAILY_GIFT_LIMIT),
-        })
+        setBonusState(bonusData)
         setReferralCode(referralData?.referralCode || "")
-      } catch (err) {
-        console.error("BONUS STATE LOAD ERROR:", err)
-        setBonusState((prev) => ({
-          ...(prev || {}),
-          claimedCount: getVisualDailyGiftCount(),
-          claimedLimit: DAILY_GIFT_LIMIT,
-        }))
+      } catch {
+        setReservation("Не удалось обновить данные о подарках.")
       }
     }
 
@@ -128,7 +93,7 @@ function Bonus() {
     }
   }, [user?.id, referralCode])
 
-  const claimedCount = Number(bonusState?.claimedCount ?? DAILY_GIFT_VISUAL_BASE) || DAILY_GIFT_VISUAL_BASE
+  const claimedCount = Number(bonusState?.claimedCount || 0)
   const claimedLimit = Number(bonusState?.claimedLimit ?? DAILY_GIFT_LIMIT) || DAILY_GIFT_LIMIT
   const progressPercent = claimedLimit > 0 ? Math.min((claimedCount / claimedLimit) * 100, 100) : 0
 
@@ -140,16 +105,26 @@ function Bonus() {
       if (!raw) return false
       const parsed = JSON.parse(raw)
       if (!parsed?.reservedUntil) return false
-      return Number(parsed.reservedUntil) > Date.now()
+      return String(parsed.ownerId) === String(user.id) && Number(parsed.reservedUntil) > Date.now()
     } catch {
       return false
     }
   })()
 
-  const handleReserveGift = () => {
-    if (!user?.id || reserveInFlightRef.current || hasReservedReward) return
+  const handleReserveGift = async () => {
+    if (!user?.id || user.id === "—" || reserveInFlightRef.current || hasReservedReward || claimedCount >= claimedLimit) return
 
     reserveInFlightRef.current = true
+    setReservation("pending")
+    try {
+      const result = await reserveBonusGift(user.id)
+      if (!result?.ok) throw new Error("Missing confirmation")
+    } catch {
+      setReservation("Не удалось подтвердить резерв. Проверьте награды позже.")
+      return
+    } finally {
+      reserveInFlightRef.current = false
+    }
 
     const now = Date.now()
     const reservedUntil = now + 24 * 60 * 60 * 1000
@@ -176,33 +151,8 @@ function Bonus() {
       localStorage.setItem(BONUS_REWARD_STORAGE_KEY, JSON.stringify(rewardItem))
     } catch {}
 
-    setBonusState((prev) => ({
-      ...(prev || {}),
-      claimedCount: Math.min(claimedCount + 1, claimedLimit),
-      claimedLimit,
-      dailyGiftReservedToday: true,
-    }))
-
+    setReservation("")
     navigate("/profile")
-
-    reserveBonusGift(user.id)
-      .then((reserveResult) => {
-        setBonusState((prev) => ({
-          ...(prev || {}),
-          claimedCount: Math.max(
-            Number(reserveResult?.claimedCount ?? claimedCount + 1),
-            getVisualDailyGiftCount()
-          ),
-          claimedLimit: Number(reserveResult?.claimedLimit ?? claimedLimit),
-          dailyGiftReservedToday: true,
-        }))
-      })
-      .catch((err) => {
-        console.error("BONUS RESERVE ERROR:", err)
-      })
-      .finally(() => {
-        reserveInFlightRef.current = false
-      })
   }
 
   const openInviteShare = () => {
@@ -243,8 +193,8 @@ function Bonus() {
     triggerHaptic("light")
     const tg = window.Telegram?.WebApp
 
-    if (tg?.openTelegramLink) tg.openTelegramLink(CHANNEL_URL)
-    else window.open(CHANNEL_URL, "_blank")
+    if (tg?.openTelegramLink) tg.openTelegramLink(channelUrl(bonusState?.channelUsername))
+    else window.open(channelUrl(bonusState?.channelUsername), "_blank")
 
     checkChannelAfterOpen()
   }
@@ -260,51 +210,40 @@ function Bonus() {
 
   return (
     <div className="app">
-      <div className="home-topbar home-topbar-minimal">
-        <div className="home-topbar-left">
-          <div className="home-topbar-balance">
-            <img src="/ui/star.PNG" className="home-topbar-balance-icon" alt="" />
-            <span>{user?.balance ?? 0}</span>
-          </div>
-        </div>
-
-        <div className="home-topbar-right">
-          <button type="button" className="home-topbar-plus" onClick={() => setIsDepositOpen(true)}>
-            +
-          </button>
-        </div>
-      </div>
-
+      <AccountBar title="Награды" />
       <div className="bonus-page">
         <div className="bonus-section-heading">Ежедневный подарок</div>
 
         <div className="bonus-card">
           <div className="bonus-card-visual">
-            <Lottie animationData={podarokAnimation} loop autoplay className="bonus-gift-lottie" />
+            <Lottie animationData={podarokAnimation} loop={motion} autoplay={motion} key={String(motion)} className="bonus-gift-lottie" />
           </div>
 
-          <div className="bonus-event-title">Пригласи друга — получи подарок</div>
+          <div className="bonus-event-title">Подарок за приглашение</div>
 
           <div className="bonus-event-subtitle">
-            Друг должен открыть любой кейс. Подарок можно как вывести так и обменять на звезды. Только раз в день!
+            Зарезервируйте подарок и проверьте условия в инвентаре. Доступно один раз в день.
           </div>
 
-          <div className="bonus-event-progress">
-            <div className="bonus-event-progress-fill" style={{ width: `${progressPercent}%` }} />
-          </div>
-
-          <div className="bonus-event-progress-meta">
-            <span>Получено</span>
-            <span>{claimedCount}/{claimedLimit}</span>
-          </div>
+          {bonusState && <>
+            <div className="bonus-event-progress">
+              <div className="bonus-event-progress-fill" style={{ width: `${progressPercent}%` }} />
+            </div>
+            <div className="bonus-event-progress-meta">
+              <span>Зарезервировано</span>
+              <span>{claimedCount}/{claimedLimit}</span>
+            </div>
+          </>}
+          {reservation && reservation !== "pending" && <p className="error" role="alert">{reservation}</p>}
 
           <button
             type="button"
             className="bonus-open-sheet-btn"
             onClick={handleReserveGift}
-            disabled={hasReservedReward}
+            disabled={user.id === "—" || hasReservedReward || reservation === "pending" || claimedCount >= claimedLimit}
           >
-            {hasReservedReward ? "Подарок уже в инвентаре" : "Получить подарок"}
+            {user.id === "—" ? "Доступно в Telegram" : hasReservedReward ? "Уже зарезервирован" : reservation === "pending" ? "Проверяем…"
+              : claimedCount >= claimedLimit ? "Все подарки разобраны" : "Зарезервировать подарок"}
           </button>
         </div>
 
@@ -322,7 +261,7 @@ function Bonus() {
                 <img src={task.iconSrc} alt="" className="bonus-task-icon" draggable={false} />
                 <span className="bonus-task-title">{task.title}</span>
                 <span className="bonus-task-reward">
-                  <img src="/ui/star.PNG" alt="" className="bonus-task-star" draggable={false} />
+                  <img src="/orbit/star.webp" alt="" className="bonus-task-star" draggable={false} />
                   <span>+{task.reward}</span>
                 </span>
               </button>
@@ -330,9 +269,6 @@ function Bonus() {
           })}
         </div>
       </div>
-
-
-      <DepositMenu isOpen={isDepositOpen} onClose={() => setIsDepositOpen(false)} />
     </div>
   )
 }

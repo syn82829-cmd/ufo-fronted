@@ -1,118 +1,40 @@
-import { useEffect } from "react"
+import { useMotion } from "../../hooks/useMotion"
+import { displayDrop, shortDrop } from "../../utils/catalog"
+import { formatStars } from "../../utils/crashHelpers"
+import Art from "../ui/Art"
+import { Star } from "../ui/Icons"
 
-function cleanPrice(value) {
-  if (value == null || value === "") return "0"
-  return String(value).replace(/[.\s]/g, "")
-}
-
-function CaseResultModal({ resultDrop, lightTone = "ice", pngSrcByDrop, sellItem, openAgain }) {
-  useEffect(() => {
-    if (!resultDrop) return undefined
-
-    const scrollY = window.scrollY || document.documentElement.scrollTop || 0
-    const bodyStyle = document.body.style
-    const htmlStyle = document.documentElement.style
-
-    const prevBodyOverflow = bodyStyle.overflow
-    const prevBodyPosition = bodyStyle.position
-    const prevBodyTop = bodyStyle.top
-    const prevBodyLeft = bodyStyle.left
-    const prevBodyRight = bodyStyle.right
-    const prevBodyWidth = bodyStyle.width
-    const prevHtmlOverflow = htmlStyle.overflow
-
-    htmlStyle.overflow = "hidden"
-    bodyStyle.overflow = "hidden"
-    bodyStyle.position = "fixed"
-    bodyStyle.top = `-${scrollY}px`
-    bodyStyle.left = "0"
-    bodyStyle.right = "0"
-    bodyStyle.width = "100%"
-
-    return () => {
-      htmlStyle.overflow = prevHtmlOverflow
-      bodyStyle.overflow = prevBodyOverflow
-      bodyStyle.position = prevBodyPosition
-      bodyStyle.top = prevBodyTop
-      bodyStyle.left = prevBodyLeft
-      bodyStyle.right = prevBodyRight
-      bodyStyle.width = prevBodyWidth
-      window.scrollTo(0, scrollY)
-    }
-  }, [resultDrop])
-
-  if (!resultDrop) return null
-
-  const isStarfall = resultDrop.priceGems === null
-  const showStars = !isStarfall
-  const showGems = !isStarfall && resultDrop.priceGems
-
+export default function CaseResult({ drop, demo, selling, error, close, sell }) {
+  const active = useMotion()
+  const full = displayDrop(drop)
+  const label = shortDrop(drop)
+  const title = full.startsWith(label) ? label : full
+  const variant = full.slice(title.length).trim()
+  const price = formatStars(drop.priceStars)
   return (
-    <div
-      className="result-overlay"
-      onTouchMove={(event) => event.preventDefault()}
-      onWheel={(event) => event.preventDefault()}
-    >
-      <div className="result-card">
-        <div className="result-title">Ваш выигрыш</div>
-
-        <div className={"drop-card result-size drop-tone--" + lightTone}>
-          <img
-            src={pngSrcByDrop(resultDrop)}
-            className="result-png"
-            alt={resultDrop.name}
-            loading="eager"
-            decoding="async"
-            draggable={false}
-          />
-
-          <div className="drop-name">{resultDrop.name}</div>
-
-          {!isStarfall && (
-            <div className="drop-prices">
-              {showStars && (
-                <span className="drop-price-item">
-                  <img
-                    src="/ui/star.PNG"
-                    className="price-icon"
-                    alt=""
-                    loading="eager"
-                    decoding="async"
-                    draggable={false}
-                  />
-                  <span>{cleanPrice(resultDrop.priceStars)}</span>
-                </span>
-              )}
-
-              {showGems && (
-                <span className="drop-price-item">
-                  <img
-                    src="/ui/ton.PNG"
-                    className="price-icon"
-                    alt=""
-                    loading="eager"
-                    decoding="async"
-                    draggable={false}
-                  />
-                  <span>{cleanPrice(resultDrop.priceGems)}</span>
-                </span>
-              )}
-            </div>
-          )}
-        </div>
-
-        <div className="result-buttons">
-          <button type="button" className="glass-btn sell" onClick={sellItem}>
-            Забрать
-          </button>
-
-          <button type="button" className="glass-btn open" onClick={openAgain}>
-            Продать
-          </button>
-        </div>
+    <section className="outcome" aria-live="polite">
+      <h2>{demo ? "Результат демо" : "Ваш подарок"}</h2>
+      <div className="reveal">
+        <div className="platform"><i /><i /></div>
+        <Art url={drop.lottie} active={active} image={drop.png ? "/drops/" + drop.png + ".webp" : null} />
+        <div className="sparkle" aria-hidden="true" />
       </div>
-    </div>
+      <div className="outcome-caption">
+        <h3>{title}</h3>
+        {variant && <div className="variant">{variant}</div>}
+        {drop.png !== "star" && drop.priceStars != null && <span className="result-cost"><Star />{price}</span>}
+        <p>{demo ? "В демо предмет не попадает в инвентарь." : "Предмет добавлен в инвентарь."}</p>
+        {error && <p className="error" role="alert">{error}</p>}
+      </div>
+      <div className="outcome-actions">
+        <button type="button" className="action violet" disabled={selling} onClick={close}>
+          {demo ? "Вернуться к кейсу" : "Забрать"}
+        </button>
+        {!demo && drop.priceStars != null && !error &&
+          <button type="button" className="secondary-action" disabled={selling} onClick={sell}>
+            {selling ? "Подтверждаем…" : "Продать за " + price + " Stars"}
+          </button>}
+      </div>
+    </section>
   )
 }
-
-export default CaseResultModal
