@@ -1,4 +1,4 @@
-export const MIN_STARS = 250
+export const MIN_STARS = 15
 export const MAX_STARS = 5000
 export const BONUS_TIERS = Object.freeze([
   { minAmount: 5000, percent: 30 },
