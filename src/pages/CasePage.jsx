@@ -16,6 +16,7 @@ import useCaseAnimations from "../hooks/useCaseAnimations"
 import CaseHeader from "../components/case/CaseHeader"
 import CaseRoulette from "../components/case/CaseRoulette"
 import { centeredReelOffset, makeReelKeyframes } from "../utils/rouletteMotion"
+import { buildDropLightTones } from "../utils/dropLightTones"
 import CaseDropsGrid from "../components/case/CaseDropsGrid"
 import CaseResultModal from "../components/case/CaseResultModal"
 import CaseInfoBlock from "../components/case/CaseInfoBlock"
@@ -107,6 +108,8 @@ function CasePage() {
   const dropMap = useMemo(() => {
     return Object.fromEntries(((caseData?.drops) || []).map((drop) => [drop.id, drop]))
   }, [caseData?.drops])
+
+  const dropLightTones = useMemo(() => buildDropLightTones(caseData?.drops || []), [caseData?.drops])
 
   const safeDrops = useMemo(() => {
     return ((caseData?.drops) || []).filter((drop) => {
@@ -804,6 +807,7 @@ function CasePage() {
         reelRef={reelRef}
         reelItems={reelItems}
         dropMap={dropMap}
+        dropLightTones={dropLightTones}
         pngSrcByDrop={pngSrcByDrop}
       />
 
@@ -819,6 +823,7 @@ function CasePage() {
         ) : (
           <CaseDropsGrid
             drops={caseData.drops}
+            dropLightTones={dropLightTones}
             activeDrop={activeDrop}
             animationsById={animationsById}
             handleClick={handleClick}
@@ -827,6 +832,7 @@ function CasePage() {
 
       <CaseResultModal
         resultDrop={resultDrop}
+        lightTone={dropLightTones[resultDrop?.id] || "ice"}
         pngSrcByDrop={pngSrcByDrop}
         sellItem={sellItem}
         openAgain={openAgain}

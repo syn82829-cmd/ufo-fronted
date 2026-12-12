@@ -5,7 +5,7 @@ function cleanPrice(value) {
   return String(value).replace(/[.\s]/g, "")
 }
 
-function CaseResultModal({ resultDrop, pngSrcByDrop, sellItem, openAgain }) {
+function CaseResultModal({ resultDrop, lightTone = "ice", pngSrcByDrop, sellItem, openAgain }) {
   useEffect(() => {
     if (!resultDrop) return undefined
 
@@ -56,7 +56,7 @@ function CaseResultModal({ resultDrop, pngSrcByDrop, sellItem, openAgain }) {
       <div className="result-card">
         <div className="result-title">Ваш выигрыш</div>
 
-        <div className="drop-card result-size">
+        <div className={"drop-card result-size drop-tone--" + lightTone}>
           <img
             src={pngSrcByDrop(resultDrop)}
             className="result-png"

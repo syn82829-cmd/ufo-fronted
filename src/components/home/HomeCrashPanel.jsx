@@ -166,13 +166,14 @@ function HomeCrashPanel() {
       <button
         className="launch-btn"
         type="button"
+        aria-label="Играть в Rocket Crash"
         onClick={(event) => {
           event.stopPropagation()
           triggerHaptic("light")
           navigate("/crash")
         }}
       >
-        Запустить
+        Играть
       </button>
 
       {ufoAnim && (

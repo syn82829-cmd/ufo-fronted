@@ -10,6 +10,7 @@ function CaseRoulette({
   reelRef,
   reelItems,
   dropMap,
+  dropLightTones,
   pngSrcByDrop,
 }) {
   if (!isSpinning) return null
@@ -37,7 +38,7 @@ function CaseRoulette({
             return (
               <div
                 key={index}
-                className="roulette-item roulette-item--premium"
+                className={"roulette-item roulette-item--premium drop-tone--" + (dropLightTones?.[dropId] || "ice")}
                 data-index={index}
               >
                 <img
