@@ -31,6 +31,8 @@ function getCreditAmount(amount) {
 function DepositMenu({ isOpen, onClose }) {
   const { user, refreshUser } = useUser()
 
+  const onCloseRef = useRef(onClose)
+  onCloseRef.current = onClose
   const overlayRef = useRef(null)
   const inputRef = useRef(null)
   const actionLockRef = useRef(false)
@@ -95,7 +97,7 @@ function DepositMenu({ isOpen, onClose }) {
       if (event.key === "Escape" && !actionLockRef.current) {
         inputRef.current?.blur()
         setIsEditing(false)
-        onClose()
+        onCloseRef.current()
       }
     }
 
@@ -123,7 +125,7 @@ function DepositMenu({ isOpen, onClose }) {
       setIsEditing(false)
       window.scrollTo(0, scrollY)
     }
-  }, [isOpen, onClose])
+  }, [isOpen])
 
   useEffect(() => () => {
     if (closeTimerRef.current !== null) window.clearTimeout(closeTimerRef.current)
