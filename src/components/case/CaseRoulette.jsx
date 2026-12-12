@@ -67,7 +67,6 @@ export default function CaseRoulette({ winner, drops, onFinish }) {
 
   return (
     <section className="opening" role="status">
-      <h2>Открытие кейса</h2>
       <div className="reel" ref={view} aria-hidden="true" data-display-only="true">
         <div className="reel-track" ref={track}>
           {reel.map((drop, index) => (

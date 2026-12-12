@@ -13,7 +13,6 @@ export default function CaseResult({ drop, demo, selling, error, close, sell }) 
   const price = formatStars(drop.priceStars)
   return (
     <section className="outcome" aria-live="polite">
-      <h2>{demo ? "Результат демо" : "Ваш подарок"}</h2>
       <div className="reveal">
         <div className="platform"><i /><i /></div>
         <Art url={drop.lottie} active={active} image={drop.png ? "/drops/" + drop.png + ".webp" : null} />
@@ -23,7 +22,7 @@ export default function CaseResult({ drop, demo, selling, error, close, sell }) 
         <h3>{title}</h3>
         {variant && <div className="variant">{variant}</div>}
         {drop.png !== "star" && drop.priceStars != null && <span className="result-cost"><Star />{price}</span>}
-        <p>{demo ? "В демо предмет не попадает в инвентарь." : "Предмет добавлен в инвентарь."}</p>
+        {!demo && <p>Предмет добавлен в инвентарь.</p>}
         {error && <p className="error" role="alert">{error}</p>}
       </div>
       <div className="outcome-actions">

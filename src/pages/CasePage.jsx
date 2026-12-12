@@ -149,7 +149,7 @@ function CaseView({ item }) {
   }
 
   return (
-    <main className={'vault' + (busy ? ' theatre' : '') + ((phase === "spinning" || phase === "preparing") ? ' opening-phase' : '')} style={{ "--tone": item.tone }}>
+    <main className={'vault' + (busy ? ' theatre' : '') + ((phase === "spinning" || phase === "preparing") ? ' opening-phase' : '') + (showResult ? ' result-phase' : '')} style={{ "--tone": item.tone }}>
       <PageHeader title={item.name} disabled={busy} showDeposit />
       <div className="vault-sky" aria-hidden="true"><div className="constellation" /><i /><i /></div>
       {!item.free && <button className="mode-toggle" type="button" role="switch"
