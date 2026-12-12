@@ -8,6 +8,7 @@ function cleanPrice(value) {
 
 function CaseDropsGrid({
   drops,
+  dropLightTones,
   activeDrop,
   handleClick,
 }) {
@@ -81,7 +82,7 @@ function CaseDropsGrid({
         return (
           <div
             key={drop.id}
-            className="drop-card"
+            className={"drop-card drop-tone--" + (dropLightTones?.[drop.id] || "ice")}
             role="button"
             tabIndex={0}
             aria-label={`Посмотреть ${drop.name || drop.id}`}

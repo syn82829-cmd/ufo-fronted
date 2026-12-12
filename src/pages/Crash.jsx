@@ -34,6 +34,8 @@ function Crash() {
   }, [])
 
   const betInputRef = useRef(null)
+  const actionInFlightRef = useRef(false)
+  const [actionError, setActionError] = useState("")
   const betZoneRef = useRef(null)
 
   const [ufoAnim, setUfoAnim] = useState(null)
@@ -123,6 +125,12 @@ function Crash() {
     }
   }, [isBetInputFocused])
 
+  useEffect(() => {
+    if (!actionError) return undefined
+    const timer = window.setTimeout(() => setActionError(""), 4500)
+    return () => window.clearTimeout(timer)
+  }, [actionError])
+
   const numericBet = Math.max(0, Math.floor(Number(betAmount || 0)))
   const userBalance = Number(user?.balance || 0)
   const status = crashState?.status || "waiting"
@@ -164,7 +172,8 @@ function Crash() {
   }
 
   const handleMainAction = async () => {
-    if (!user?.id || user.id === "—") return
+    if (!user?.id || user.id === "—" || actionInFlightRef.current) return
+    setActionError("")
 
     if (isInsufficientBalance) {
       triggerHaptic("light")
@@ -173,22 +182,33 @@ function Crash() {
     }
 
     if (canPlaceBet) {
+      actionInFlightRef.current = true
+      triggerHaptic("medium")
       try {
-        triggerHaptic("medium")
         await placeBet(numericBet)
-      } catch (err) {
+      } catch {
+        setActionError("Не удалось принять ставку. Проверьте соединение.")
         triggerHaptic("error")
+      } finally {
+        actionInFlightRef.current = false
       }
       return
     }
 
     if (canCashout) {
+      actionInFlightRef.current = true
       triggerHaptic("medium")
-      cashout(multiplier).then(() => triggerHaptic("success")).catch(() => triggerHaptic("error"))
+      try {
+        await cashout()
+        triggerHaptic("success")
+      } catch {
+        setActionError("Вывод не подтверждён сервером. Проверьте состояние раунда.")
+        triggerHaptic("error")
+      } finally {
+        actionInFlightRef.current = false
+      }
       return
     }
-
-    triggerHaptic("error")
   }
 
   const mainButtonContent = (() => {
@@ -323,10 +343,17 @@ function Crash() {
           </div>
         </div>
 
+        {actionError && <p className="crash-action-error" role="alert">{actionError}</p>}
+
         <div className="crash-live-block">
           <div className="crash-live-title">Live ставки</div>
 
           <div className="crash-live-list">
+            {livePlayers.length === 0 && (
+              <div className="crash-live-empty" role="status">
+                {isConnected ? "В этом раунде пока нет активных ставок" : "Ставки появятся после подключения"}
+              </div>
+            )}
             {livePlayers.map((item) => {
               const liveUser = item.user || {}
               const rank = getPlayerRank(Number(liveUser.casesOpened || 0), Number(liveUser.crashGamesPlayed || 0))

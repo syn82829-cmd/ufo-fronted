@@ -1,0 +1,268 @@
+/*
+ * UFOmo / final art direction
+ * Local optical changes and restrained interactions, without changing
+ * case sizes, reel timing, crash outcome calculations or backend state.
+ */
+:root {
+  --ufo-glass-fill:
+    radial-gradient(ellipse 75% 82% at 15% -16%,
+      rgba(217, 240, 255, .18), transparent 68%),
+    linear-gradient(152deg,
+      rgba(43, 95, 173, .37),
+      rgba(20, 61, 133, .32) 50%,
+      rgba(8, 29, 79, .29));
+  --ufo-glass-fill-compact:
+    radial-gradient(ellipse 78% 92% at 18% -16%,
+      rgba(211, 240, 255, .13), transparent 69%),
+    linear-gradient(150deg,
+      rgba(45, 98, 177, .34), rgba(9, 33, 85, .29));
+  --ufo-glass-fill-capsule:
+    radial-gradient(ellipse 89% 106% at 18% -35%,
+      rgba(229, 248, 255, .16), transparent 74%),
+    linear-gradient(155deg,
+      rgba(58, 112, 193, .34), rgba(15, 46, 109, .29));
+  --ufo-glass-border: rgba(192, 226, 255, .30);
+  --ufo-glass-shadow:
+    0 16px 38px rgba(0, 9, 34, .27),
+    0 3px 10px rgba(4, 17, 47, .12),
+    inset 0 1px 0 rgba(248, 253, 255, .24),
+    inset 0 -1px 0 rgba(48, 101, 175, .12);
+}
+
+/* Darken only the underlying planet near the bottom of the viewport.
+   Body pseudo-element sits below #root, so dock/buttons remain unaffected. */
+body::after {
+  background:
+    linear-gradient(180deg,
+      transparent 0%, transparent 59%,
+      rgba(3, 10, 34, .065) 75%,
+      rgba(3, 10, 35, .29) 100%),
+    radial-gradient(ellipse 70% 34% at 50% 49%,
+      rgba(36, 103, 194, .085), transparent 85%),
+    radial-gradient(ellipse at center,
+      transparent 45%, rgba(1, 8, 29, .10) 84%,
+      rgba(1, 8, 29, .20));
+}
+
+/* The orbit is framing, not the focal point. */
+.casepage-app--cinematic::after {
+  opacity: .43;
+  border-top-color: rgba(167, 216, 255, .13);
+  border-bottom-color: rgba(123, 185, 255, .075);
+}
+.roulette-window--premium .roulette-atmosphere {
+  opacity: .46;
+}
+.roulette-window--premium .roulette-atmosphere__orbit {
+  opacity: .42;
+  border-top-color: rgba(160, 212, 255, .13);
+  border-bottom-color: rgba(113, 181, 255, .085);
+  box-shadow: none;
+}
+.roulette-window--premium .roulette-atmosphere__orbit--outer {
+  opacity: .23;
+  border-top-color: rgba(140, 191, 255, .095);
+  border-bottom-color: rgba(123, 188, 255, .075);
+}
+.roulette-window--arrived .roulette-atmosphere { opacity: .61; }
+
+/* Shared item outline: reveal black silhouettes without a neon halo. */
+.roulette-window--premium .roulette-png--premium,
+.drop-card .drop-png,
+.drop-card .result-png {
+  filter:
+    drop-shadow(0 1px 3px rgba(229, 246, 255, .18))
+    drop-shadow(0 10px 14px rgba(0, 9, 31, .30))
+    drop-shadow(0 0 11px rgba(116, 200, 255, .20)) !important;
+}
+
+/* Warm light for Stars and golden art; blue-violet focus on the highest
+   listed-value objects in each case. This does not claim item rarity. */
+.casepage-app .drop-card.drop-tone--gold::before,
+.casepage-app .drop-card.result-size.drop-tone--gold::before {
+  background: radial-gradient(ellipse at center,
+    rgba(255, 215, 132, .33),
+    rgba(244, 173, 74, .11) 48%, transparent 80%) !important;
+}
+.casepage-app .drop-card.drop-tone--gold::after,
+.casepage-app .drop-card.result-size.drop-tone--gold::after {
+  background: radial-gradient(ellipse at center,
+    rgba(255, 227, 163, .40),
+    rgba(249, 182, 91, .095) 61%, transparent) !important;
+}
+.casepage-app .drop-card.drop-tone--prism::before,
+.casepage-app .drop-card.result-size.drop-tone--prism::before {
+  background: radial-gradient(ellipse at center,
+    rgba(187, 204, 255, .32),
+    rgba(123, 142, 255, .13) 50%, transparent 80%) !important;
+}
+.casepage-app .drop-card.drop-tone--prism::after,
+.casepage-app .drop-card.result-size.drop-tone--prism::after {
+  background: radial-gradient(ellipse at center,
+    rgba(205, 217, 255, .40),
+    rgba(140, 150, 255, .10) 60%, transparent) !important;
+}
+.casepage-app .drop-card.drop-tone--gold .drop-png,
+.casepage-app .drop-card.drop-tone--gold .result-png {
+  filter:
+    drop-shadow(0 1px 3px rgba(255, 242, 211, .20))
+    drop-shadow(0 9px 13px rgba(0, 9, 31, .28))
+    drop-shadow(0 0 11px rgba(248, 204, 118, .24)) !important;
+}
+.casepage-app .drop-card.drop-tone--prism .drop-png,
+.casepage-app .drop-card.drop-tone--prism .result-png {
+  filter:
+    drop-shadow(0 1px 3px rgba(229, 236, 255, .24))
+    drop-shadow(0 9px 14px rgba(0, 9, 31, .30))
+    drop-shadow(0 0 12px rgba(151, 185, 255, .26)) !important;
+}
+
+.roulette-window--premium .roulette-item--premium.drop-tone--gold::after {
+  background:
+    radial-gradient(ellipse 48% 16% at 50% 84%, rgba(255, 230, 169, .45),
+      rgba(244, 176, 88, .11) 60%, transparent 100%),
+    radial-gradient(ellipse 85% 77% at 50% 45%, rgba(255, 214, 137, .24),
+      rgba(247, 179, 87, .065) 55%, transparent 84%) !important;
+}
+.roulette-window--premium .roulette-item--premium.drop-tone--prism::after {
+  background:
+    radial-gradient(ellipse 48% 16% at 50% 84%, rgba(206, 214, 255, .47),
+      rgba(156, 162, 255, .12) 60%, transparent 100%),
+    radial-gradient(ellipse 82% 77% at 50% 45%, rgba(180, 203, 255, .24),
+      rgba(115, 154, 244, .07) 55%, transparent 83%) !important;
+}
+.roulette-window--premium .roulette-item--premium.drop-tone--gold .roulette-png--premium {
+  filter:
+    drop-shadow(0 1px 3px rgba(255, 247, 228, .24))
+    drop-shadow(0 9px 12px rgba(0, 9, 31, .30))
+    drop-shadow(0 0 11px rgba(245, 204, 119, .23)) !important;
+}
+.roulette-window--premium .roulette-item--premium.drop-tone--prism .roulette-png--premium {
+  filter:
+    drop-shadow(0 1px 3px rgba(240, 242, 255, .25))
+    drop-shadow(0 9px 12px rgba(0, 9, 31, .32))
+    drop-shadow(0 0 12px rgba(158, 183, 255, .25)) !important;
+}
+
+/* Spaceflight depth: the moon recedes, the rocket stays crisp in front. */
+.crash-flight-zone .crash-stage-orbit--outer { opacity: .42; }
+.crash-flight-zone .crash-stage-orbit--inner { opacity: .28; }
+.crash-flight-zone .crash-stage-aura { opacity: .67; }
+.crash-flight-zone--flying .crash-stage-aura { opacity: .82; }
+
+.crash-flight-scene .crash-moon-lottie {
+  left: 12%;
+  top: -9%;
+  z-index: 1;
+  opacity: .71;
+  transform: translate3d(var(--moon-x, 0px), var(--moon-y, 0px), 0) scale(.92) !important;
+  animation: none !important;
+  transition: transform 230ms ease-out, opacity 240ms ease;
+  filter:
+    drop-shadow(0 10px 18px rgba(0, 8, 30, .30))
+    drop-shadow(0 0 9px rgba(147, 213, 255, .10)) !important;
+}
+.crash-flight-scene .crash-ufo-lottie {
+  z-index: 5;
+  filter:
+    drop-shadow(0 13px 20px rgba(0, 9, 31, .34))
+    drop-shadow(0 0 15px rgba(112, 213, 255, .23)) !important;
+}
+.crash-flight-scene .crash-ufo-lottie::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 20%;
+  pointer-events: none;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center,
+    rgba(108, 208, 255, .16),
+    rgba(61, 147, 255, .055) 60%, transparent 82%);
+}
+.crash-flight-scene .crash-flight-trail {
+  z-index: 3;
+  opacity: .76;
+  background: linear-gradient(90deg,
+    transparent 0%, rgba(88, 174, 255, .055) 19%,
+    rgba(83, 219, 255, .21) 64%, rgba(205, 245, 255, .37) 100%);
+  box-shadow: 0 0 12px rgba(85, 197, 255, .12);
+}
+.crash-flight-scene .crash-flight-trail::after {
+  content: "";
+  position: absolute;
+  right: 4%;
+  top: 50%;
+  width: 52%;
+  height: 2px;
+  transform: translateY(-50%);
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, rgba(190, 245, 255, .65));
+}
+/* Bring multiplier closer to the scene while leaving the state label legible. */
+.crash-flight-zone .crash-multiplier {
+  top: -47px !important;
+  font-variant-numeric: tabular-nums;
+}
+.crash-flight-zone .crash-stage-status {
+  color: rgba(216, 237, 255, .67);
+}
+.crash-bet-btn, .launch-btn {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition: transform 95ms ease-out, box-shadow 140ms ease-out,
+    border-color 140ms ease-out, opacity 140ms ease-out !important;
+}
+.launch-btn:active { transform: scale(.975) !important; }
+
+/* Honest, quiet empty and error states. No fictional live players. */
+.crash-live-empty {
+  width: 100%;
+  min-height: 78px;
+  padding: 18px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(167, 216, 255, .16);
+  border-radius: 22px;
+  color: rgba(216, 234, 255, .62);
+  background: linear-gradient(150deg,
+    rgba(38, 90, 164, .15), rgba(10, 34, 84, .10));
+  box-shadow: inset 0 1px 0 rgba(244, 253, 255, .09);
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.crash-action-error {
+  max-width: 100%;
+  width: 100%;
+  margin: -8px 0 18px;
+  padding: 10px 14px;
+  border: 1px solid rgba(255, 161, 168, .20);
+  border-radius: 15px;
+  background: rgba(79, 24, 58, .26);
+  color: rgba(255, 230, 233, .91);
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: center;
+}
+
+@media (max-width: 430px) {
+  .crash-flight-zone .crash-multiplier { top: -45px !important; }
+  .crash-flight-scene .crash-moon-lottie { left: 10%; top: -8%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .crash-flight-scene .crash-moon-lottie,
+  .crash-bet-btn, .launch-btn {
+    transition: none !important;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --ufo-glass-fill:
+      linear-gradient(152deg, rgba(35, 83, 163, .79), rgba(7, 29, 78, .82));
+    --ufo-glass-fill-compact:
+      linear-gradient(150deg, rgba(36, 82, 158, .82), rgba(9, 32, 80, .85));
+    --ufo-glass-fill-capsule:
+      linear-gradient(155deg, rgba(45, 96, 169, .85), rgba(12, 39, 93, .88));
+  }
+}
