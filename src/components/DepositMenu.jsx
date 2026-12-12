@@ -1,10 +1,9 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 
 import { createStarsInvoice } from "../api"
 import { useUser } from "../context/UserContext"
 import { triggerHaptic } from "../utils/haptics"
-
 import { MIN_STARS, MAX_STARS, BONUS_TIERS, getBonusPercent, getCreditAmount } from "../utils/starsDepositPresentation"
 
 const PRESETS = [...BONUS_TIERS].reverse()
@@ -13,14 +12,17 @@ const wait = (ms) => new Promise((resolve) => window.setTimeout(resolve, ms))
 
 function DepositMenu({ isOpen, onClose }) {
   const { user, refreshUser } = useUser()
-
   const onCloseRef = useRef(onClose)
   onCloseRef.current = onClose
+
   const overlayRef = useRef(null)
   const inputRef = useRef(null)
+  const isEditingRef = useRef(false)
+  const keyboardVisibleRef = useRef(false)
+  const backdropDownRef = useRef(null)
   const actionLockRef = useRef(false)
-  const baselineHeightRef = useRef(0)
   const closeTimerRef = useRef(null)
+  const initialViewportHeightRef = useRef(0)
 
   const [isLoading, setIsLoading] = useState(false)
   const [paymentStatus, setPaymentStatus] = useState("idle")
@@ -28,59 +30,49 @@ function DepositMenu({ isOpen, onClose }) {
   const [amount, setAmount] = useState(String(MIN_STARS))
   const [activeTab, setActiveTab] = useState("stars")
   const [isEditing, setIsEditing] = useState(false)
-  const [isKeyboardVisible, setIsKeyboardVisible] = useState(false)
+  const [keyboardVisible, setKeyboardVisible] = useState(false)
 
-  const depositOptions = useMemo(() => PRESETS, [])
-
-  // Render in the document body: a fixed overlay within a scrolled/transformed
-  // .app creates an incorrect containing block in iOS Telegram WebView.
+  // Keep the modal at body level, outside the scrolling home page. Never
+  // position:fixed the body itself: WKWebView jumps when focusing an input
+  // inside a fixed body, and the synthetic tap can hit the backdrop.
   useLayoutEffect(() => {
     if (!isOpen) return undefined
 
     const html = document.documentElement
     const body = document.body
-    const scrollY = window.scrollY || html.scrollTop || 0
-    const previous = {
-      htmlOverflow: html.style.overflow,
-      bodyOverflow: body.style.overflow,
-      bodyPosition: body.style.position,
-      bodyTop: body.style.top,
-      bodyWidth: body.style.width,
-      bodyLeft: body.style.left,
-      bodyRight: body.style.right,
-    }
-
+    const oldHtmlOverflow = html.style.overflow
+    const oldBodyOverflow = body.style.overflow
     html.classList.add("ufo-deposit-open")
     html.style.overflow = "hidden"
     body.style.overflow = "hidden"
-    body.style.position = "fixed"
-    body.style.top = "-" + scrollY + "px"
-    body.style.left = "0"
-    body.style.right = "0"
-    body.style.width = "100%"
 
     const viewport = window.visualViewport
-    baselineHeightRef.current = Math.max(window.innerHeight, viewport?.height || 0)
+    initialViewportHeightRef.current = Math.max(
+      window.innerHeight,
+      viewport?.height || 0
+    )
 
     const syncViewport = () => {
-      const height = Math.round(viewport?.height || window.innerHeight)
+      const currentHeight = Math.round(viewport?.height || window.innerHeight)
       const top = Math.max(0, Math.round(viewport?.offsetTop || 0))
-      baselineHeightRef.current = Math.max(baselineHeightRef.current, height + top)
+      const keyboard = initialViewportHeightRef.current - currentHeight - top > 135
+      keyboardVisibleRef.current = keyboard
+      setKeyboardVisible((current) => current === keyboard ? current : keyboard)
 
-      const keyboard = baselineHeightRef.current - height - top > 135
       const overlay = overlayRef.current
       if (overlay) {
-        overlay.style.setProperty("--deposit-visual-height", height + "px")
-        overlay.style.setProperty("--deposit-visual-top", top + "px")
+        overlay.style.setProperty("--deposit-visible-height", currentHeight + "px")
+        overlay.style.setProperty("--deposit-visible-top", top + "px")
       }
-      setIsKeyboardVisible((prev) => prev === keyboard ? prev : keyboard)
     }
 
     const onKeyDown = (event) => {
       if (event.key === "Escape" && !actionLockRef.current) {
-        inputRef.current?.blur()
-        setIsEditing(false)
-        onCloseRef.current()
+        if (document.activeElement === inputRef.current) {
+          inputRef.current.blur()
+        } else {
+          onCloseRef.current()
+        }
       }
     }
 
@@ -88,25 +80,19 @@ function DepositMenu({ isOpen, onClose }) {
     viewport?.addEventListener("resize", syncViewport)
     viewport?.addEventListener("scroll", syncViewport)
     window.addEventListener("resize", syncViewport)
-    window.addEventListener("keydown", onKeyDown)
+    document.addEventListener("keydown", onKeyDown)
 
     return () => {
       viewport?.removeEventListener("resize", syncViewport)
       viewport?.removeEventListener("scroll", syncViewport)
       window.removeEventListener("resize", syncViewport)
-      window.removeEventListener("keydown", onKeyDown)
-
+      document.removeEventListener("keydown", onKeyDown)
       html.classList.remove("ufo-deposit-open")
-      html.style.overflow = previous.htmlOverflow
-      body.style.overflow = previous.bodyOverflow
-      body.style.position = previous.bodyPosition
-      body.style.top = previous.bodyTop
-      body.style.left = previous.bodyLeft
-      body.style.right = previous.bodyRight
-      body.style.width = previous.bodyWidth
-      setIsKeyboardVisible(false)
-      setIsEditing(false)
-      window.scrollTo(0, scrollY)
+      html.style.overflow = oldHtmlOverflow
+      body.style.overflow = oldBodyOverflow
+      keyboardVisibleRef.current = false
+      isEditingRef.current = false
+      backdropDownRef.current = null
     }
   }, [isOpen])
 
@@ -118,17 +104,53 @@ function DepositMenu({ isOpen, onClose }) {
 
   const numericAmount = Math.max(0, Math.floor(Number(amount || 0)))
   const bonusPercent = getBonusPercent(numericAmount)
-  const bonusAmount = Math.floor(numericAmount * bonusPercent / 100)
   const creditAmount = getCreditAmount(numericAmount)
   const canDeposit = numericAmount >= MIN_STARS &&
-    numericAmount <= MAX_STARS && !isLoading && activeTab === "stars"
-  const keyboardCompact = isEditing || isKeyboardVisible
+    numericAmount <= MAX_STARS &&
+    activeTab === "stars" &&
+    !isLoading
+  const editing = isEditing || keyboardVisible
+
+  const dismissKeyboard = () => {
+    inputRef.current?.blur()
+    isEditingRef.current = false
+    setIsEditing(false)
+  }
+
+  const closeSheet = () => {
+    if (actionLockRef.current || isLoading) return
+    dismissKeyboard()
+    setPaymentStatus("idle")
+    setErrorText("")
+    onCloseRef.current()
+  }
+
+  // Close on an intentional backdrop pointer gesture only. In iOS Telegram,
+  // keyboard opening/resize can dispatch clicks to the shifted backdrop; a
+  // synthetic click without an originating pointer-down must NEVER close it.
+  const onBackdropPointerDown = (event) => {
+    backdropDownRef.current = {
+      pointerId: event.pointerId,
+      backdrop: event.target === event.currentTarget,
+      wasEditing: isEditingRef.current || keyboardVisibleRef.current,
+    }
+  }
+  const onBackdropPointerUp = (event) => {
+    const gesture = backdropDownRef.current
+    backdropDownRef.current = null
+    if (!gesture || !gesture.backdrop || gesture.pointerId !== event.pointerId ||
+        event.target !== event.currentTarget) return
+    if (gesture.wasEditing || isEditingRef.current || keyboardVisibleRef.current) {
+      dismissKeyboard()
+      return
+    }
+    closeSheet()
+  }
 
   const handleOptionClick = (value) => {
     if (isLoading) return
     triggerHaptic("light")
-    inputRef.current?.blur()
-    setIsEditing(false)
+    dismissKeyboard()
     setPaymentStatus("idle")
     setErrorText("")
     setAmount(String(value))
@@ -137,23 +159,13 @@ function DepositMenu({ isOpen, onClose }) {
   const handleChange = (event) => {
     setPaymentStatus("idle")
     setErrorText("")
-    const digits = event.target.value.replace(/\D/g, "")
+    const digits = event.target.value.replace(/\D/g, "").slice(0, 7)
     setAmount(digits ? String(Math.min(MAX_STARS, Number(digits))) : "")
   }
 
-  const closeSheet = () => {
-    if (isLoading || actionLockRef.current) return
-    inputRef.current?.blur()
-    setIsEditing(false)
-    setErrorText("")
-    setPaymentStatus("idle")
-    onClose()
-  }
-
-  const setMaxAmount = () => {
-    if (keyboardCompact) {
-      inputRef.current?.blur()
-      setIsEditing(false)
+  const handleMax = () => {
+    if (editing) {
+      dismissKeyboard()
       return
     }
     handleOptionClick(MAX_STARS)
@@ -168,57 +180,46 @@ function DepositMenu({ isOpen, onClose }) {
 
   const handleMainAction = async () => {
     if (!canDeposit || !user?.id || actionLockRef.current) return
-
     actionLockRef.current = true
-    inputRef.current?.blur()
-    setIsEditing(false)
-    triggerHaptic("medium")
-    setIsLoading(true)
+    dismissKeyboard()
     setPaymentStatus("creating")
     setErrorText("")
+    setIsLoading(true)
+    triggerHaptic("medium")
 
     try {
       const result = await createStarsInvoice({
         telegram_id: user.id,
         amount: numericAmount,
       })
-
-      // Never show a payment request whose server-side bonus differs from
-      // the currently displayed balance credit.
+      // Do not open an invoice advertising different bonus terms from the
+      // value calculated and shown in the sheet.
       if (
         Number(result?.paidAmount) !== numericAmount ||
         Number(result?.bonusPercent) !== bonusPercent ||
         Number(result?.creditAmount) !== creditAmount
       ) {
-        throw new Error("Условия бонуса на сервере не совпадают. Попробуйте позже.")
+        throw new Error("Условия пополнения на сервере изменились. Попробуйте позже.")
       }
 
       const tg = window.Telegram?.WebApp
       if (!tg?.openInvoice || !result?.invoiceLink) {
         throw new Error("Оплата через Telegram сейчас недоступна.")
       }
-
       setPaymentStatus("invoice")
       tg.openInvoice(result.invoiceLink, async (status) => {
         if (status === "paid") {
           triggerHaptic("success")
           setPaymentStatus("refreshing")
-          try {
-            await refreshUserAfterPayment()
-            setPaymentStatus("done")
-            setAmount(String(MIN_STARS))
-            closeTimerRef.current = window.setTimeout(() => {
-              actionLockRef.current = false
-              setIsLoading(false)
-              setPaymentStatus("idle")
-              onClose()
-            }, 550)
-          } catch {
+          await refreshUserAfterPayment()
+          setAmount(String(MIN_STARS))
+          setPaymentStatus("done")
+          closeTimerRef.current = window.setTimeout(() => {
             actionLockRef.current = false
             setIsLoading(false)
-            setPaymentStatus("failed")
-            setErrorText("Платёж прошёл. Обновите баланс позднее.")
-          }
+            setPaymentStatus("idle")
+            onCloseRef.current()
+          }, 450)
           return
         }
 
@@ -234,50 +235,49 @@ function DepositMenu({ isOpen, onClose }) {
       })
     } catch (error) {
       actionLockRef.current = false
-      triggerHaptic("error")
+      setIsLoading(false)
       setPaymentStatus("failed")
       setErrorText(error?.message || "Не удалось создать счёт.")
-      setIsLoading(false)
+      triggerHaptic("error")
     }
   }
 
   const mainButtonText = (() => {
-    if (paymentStatus === "creating") return "Создаём счёт…"
-    if (paymentStatus === "invoice") return "Подтвердите оплату в Telegram…"
-    if (paymentStatus === "refreshing") return "Проверяем зачисление…"
-    if (paymentStatus === "done") return "Оплата принята"
-    if (paymentStatus === "failed") return "Повторить"
-    return "Оплатить " + formatStars(numericAmount) + " Stars"
+    if (paymentStatus === "creating") return "Готовим оплату…"
+    if (paymentStatus === "invoice") return "Подтвердите в Telegram…"
+    if (paymentStatus === "refreshing") return "Обновляем баланс…"
+    if (paymentStatus === "done") return "Баланс обновлён"
+    if (paymentStatus === "failed") return "Попробовать ещё раз"
+    return "Пополнить"
   })()
 
   return createPortal(
     <div
-      className="deposit-overlay deposit-overlay--premium"
+      className="deposit-overlay deposit-overlay--stable"
       ref={overlayRef}
-      onClick={closeSheet}
+      onPointerDown={onBackdropPointerDown}
+      onPointerUp={onBackdropPointerUp}
+      onPointerCancel={() => { backdropDownRef.current = null }}
     >
       <div
-        className={"deposit-sheet deposit-sheet--premium" + (keyboardCompact ? " deposit-sheet--editing" : "")}
-        onClick={(event) => event.stopPropagation()}
+        className={"deposit-sheet deposit-sheet--stable" + (editing ? " deposit-sheet--keyboard" : "")}
         role="dialog"
         aria-modal="true"
         aria-labelledby="deposit-dialog-title"
+        onClick={(event) => event.stopPropagation()}
       >
         <div className="deposit-handle" aria-hidden="true" />
-
         <div className="deposit-header-row">
-          <div className="deposit-title" id="deposit-dialog-title">Пополнение баланса</div>
-          <button type="button" className="deposit-x-btn" aria-label="Закрыть пополнение"
+          <div className="deposit-title" id="deposit-dialog-title">Пополнить баланс</div>
+          <button type="button" className="deposit-x-btn" aria-label="Закрыть"
             disabled={isLoading} onClick={closeSheet}>×</button>
         </div>
 
-        <div className="deposit-tabs" role="tablist" aria-label="Способ пополнения">
-          <button type="button" role="tab" aria-selected={activeTab === "stars"}
-            className={"deposit-tab" + (activeTab === "stars" ? " active" : "")}
+        <div className="deposit-tabs">
+          <button type="button" className={"deposit-tab" + (activeTab === "stars" ? " active" : "")}
             onClick={() => { triggerHaptic("light"); setActiveTab("stars") }}>Stars</button>
-          <button type="button" role="tab" aria-selected={activeTab === "gifts"}
-            className={"deposit-tab" + (activeTab === "gifts" ? " active" : "")}
-            onClick={() => { triggerHaptic("light"); inputRef.current?.blur(); setActiveTab("gifts") }}>Подарки</button>
+          <button type="button" className={"deposit-tab" + (activeTab === "gifts" ? " active" : "")}
+            onClick={() => { dismissKeyboard(); triggerHaptic("light"); setActiveTab("gifts") }}>Подарки</button>
         </div>
 
         {activeTab === "stars" ? (
@@ -287,64 +287,59 @@ function DepositMenu({ isOpen, onClose }) {
               <img src="/ui/star.PNG" className="deposit-input-icon" alt="" />
               <input ref={inputRef} type="text" inputMode="numeric"
                 pattern="[0-9]*" enterKeyHint="done"
-                className="deposit-input" aria-label="Сумма пополнения в Stars"
+                className="deposit-input"
+                aria-label="Сумма пополнения в Stars"
                 value={amount} onChange={handleChange}
-                onFocus={() => setIsEditing(true)}
-                onBlur={() => setIsEditing(false)}
-                placeholder="От 250" disabled={isLoading}
+                onFocus={() => { isEditingRef.current = true; setIsEditing(true) }}
+                onBlur={() => { isEditingRef.current = false; setIsEditing(false) }}
+                onKeyDown={(event) => { if (event.key === "Enter") dismissKeyboard() }}
+                placeholder="От 15" disabled={isLoading}
               />
-              <button type="button" className="deposit-max-btn" onClick={setMaxAmount}
-                disabled={isLoading}>{keyboardCompact ? "Готово" : "Макс"}</button>
+              <button type="button" className="deposit-max-btn"
+                onClick={handleMax} disabled={isLoading}>
+                {editing ? "Готово" : "Макс"}
+              </button>
             </div>
 
             <div className="deposit-receive-line" aria-live="polite">
-              <span>На баланс</span>
+              <span>На баланс поступит</span>
               <strong>{formatStars(creditAmount)}</strong>
               <img src="/ui/star.PNG" className="deposit-receive-star" alt="" />
               {bonusPercent > 0 && (
-                <span className="deposit-current-bonus">+{formatStars(bonusAmount)} бонус</span>
+                <span className="deposit-current-bonus">+{bonusPercent}%</span>
               )}
             </div>
 
-            <div className="deposit-presets-caption">
-              <span>Пакеты с бонусом</span>
-              <span>Листайте →</span>
-            </div>
-
-            <div className="deposit-options-scroll" aria-label="Выберите пакет Stars">
-              {depositOptions.map((option) => (
+            <div className="deposit-options-scroll" aria-label="Быстрое пополнение">
+              {PRESETS.map((option) => (
                 <button key={option.minAmount} type="button"
-                  className={"deposit-option" + (numericAmount === option.minAmount ? " active" : "") +
-                    (option.minAmount === 5000 ? " deposit-option--max" : "")}
+                  className={"deposit-option" + (numericAmount === option.minAmount ? " active" : "")}
                   onClick={() => handleOptionClick(option.minAmount)}
-                  disabled={isLoading} aria-pressed={numericAmount === option.minAmount}>
+                  aria-pressed={numericAmount === option.minAmount}
+                  disabled={isLoading}>
                   <span className="deposit-option-bonus">+{option.percent}%</span>
-                  <span className="deposit-option-amount">{formatStars(option.minAmount)}</span>
+                  <span>{formatStars(option.minAmount)}</span>
                   <img src="/ui/star.PNG" className="deposit-star" alt="" />
                 </button>
               ))}
             </div>
 
             {numericAmount > 0 && numericAmount < MIN_STARS && (
-              <div className="deposit-amount-hint" role="status">Минимальное пополнение — {MIN_STARS} Stars.</div>
+              <div className="deposit-input-error" role="status">Минимум — 15 Stars.</div>
             )}
-            {errorText && <div className="deposit-status-text deposit-status-text--error" role="alert">{errorText}</div>}
+            {errorText && <div className="deposit-status-text deposit-error" role="alert">{errorText}</div>}
             {paymentStatus === "refreshing" && (
-              <div className="deposit-status-text" role="status">
-                Платёж принят Telegram, ожидаем обновления баланса.
-              </div>
+              <div className="deposit-status-text">Платёж принят, проверяем баланс…</div>
             )}
-
-            <button type="button" className="deposit-close" onClick={handleMainAction}
-              disabled={!canDeposit} aria-busy={isLoading}>
+            <button type="button" className="deposit-close"
+              onClick={handleMainAction} disabled={!canDeposit} aria-busy={isLoading}>
               {mainButtonText}
             </button>
-            <p className="deposit-security-note">Оплата через Telegram Stars. Бонус зачисляется на внутренний баланс UFOmo.</p>
           </>
         ) : (
           <div className="deposit-gifts-placeholder">
             <div className="deposit-gifts-title">Подарки скоро будут доступны</div>
-            <div className="deposit-gifts-text">Сейчас пополнение доступно через Telegram Stars.</div>
+            <div className="deposit-gifts-text">Сейчас можно пополнить баланс через Stars.</div>
           </div>
         )}
       </div>
