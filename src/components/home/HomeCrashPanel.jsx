@@ -151,6 +151,11 @@ function HomeCrashPanel() {
         navigate("/crash")
       }}
     >
+      <div className="home-crash-orbits" aria-hidden="true">
+        <span className="home-crash-orbit home-crash-orbit--outer" />
+        <span className="home-crash-orbit home-crash-orbit--inner" />
+        <span className="home-crash-orbit-light" />
+      </div>
       <div className="crash-title">Rocket Crash</div>
 
       <div className={crashMainClass}>
