@@ -5,7 +5,7 @@ import { centeredReelOffset, makeReelKeyframes, reelTravelProgress } from "../..
 const winnerIndex = 24
 const duration = 3550
 
-export default function CaseRoulette({ winner, drops, demo, onFinish }) {
+export default function CaseRoulette({ winner, drops, onFinish }) {
   const view = useRef(null)
   const track = useRef(null)
   const reel = useMemo(() => Array.from({ length: winnerIndex + 4 },
@@ -66,7 +66,7 @@ export default function CaseRoulette({ winner, drops, demo, onFinish }) {
   }, [onFinish])
 
   return (
-    <section className="opening" role="status" style={{ "--duration": duration + "ms" }}>
+    <section className="opening" role="status">
       <h2>Открытие кейса</h2>
       <div className="reel" ref={view} aria-hidden="true">
         <div className="reel-track" ref={track}>
@@ -81,8 +81,6 @@ export default function CaseRoulette({ winner, drops, demo, onFinish }) {
         </div>
         <div className="focus-frame" />
       </div>
-      <div className="opening-progress" />
-      <p>{demo ? "Демо без списания Stars" : "Подарок в инвентаре"}</p>
     </section>
   )
 }

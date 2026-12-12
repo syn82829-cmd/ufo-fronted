@@ -198,7 +198,7 @@ function CaseView({ item }) {
       ) : showResult ? (
         <CaseResult drop={winner} demo={demo} selling={phase === "selling"} error={error} close={close} sell={sell} />
       ) : winner ? (
-        <CaseRoulette winner={winner} drops={item.drops} demo={demo} onFinish={finish} />
+        <CaseRoulette winner={winner} drops={item.drops} onFinish={finish} />
       ) : <div className="notice" role="status">Ждём подтверждения…</div>}
     </main>
   )

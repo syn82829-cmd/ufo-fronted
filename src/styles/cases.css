@@ -91,11 +91,7 @@
   transform: translateX(-50%) rotate(45deg); background: #dabdff; box-shadow: 0 0 15px 3px rgb(var(--tone)); border-radius: 3px; }
 .focus-frame::before { top: -20px; }
 .focus-frame::after { bottom: -20px; }
-.opening-progress { width: 46%; height: 3px; border-radius: 3px; overflow: hidden; background: #f0ecff2b; margin-bottom: 20px; }
-.opening-progress::before { content: ""; display: block; height: 100%; border-radius: 3px; background: var(--lilac);
-  transform-origin: left center; animation: progress var(--duration) linear; }
-@keyframes progress { from { transform: scaleX(0); } }
-.opening p, .outcome p { font-size: 13px; color: #c0c6df; }
+.outcome p { font-size: 13px; color: #c0c6df; }
 .outcome { padding-top: clamp(22px,6svh,85px); gap: 16px; }
 .reveal { width: 100%; margin-top: auto; height: clamp(155px, min(var(--screen) * .73,32svh), 370px); }
 .reveal .art { position: absolute; height: 90%; width: 81%; bottom: 15%; animation: reveal .6s var(--ease); filter: drop-shadow(0 0 35px rgb(var(--tone) / .52)); }

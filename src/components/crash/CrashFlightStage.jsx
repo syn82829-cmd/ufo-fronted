@@ -41,14 +41,14 @@ function CrashFlightStage({ crashState, expanded, connectionStatus }) {
         <div className="constellation" />
         <div className="streaks" />
         <div className="horizon" />
-        <div className="moon"><Art url="/animations/moon.json" active={expanded && active && connected} loop /></div>
-        <div className="craft">
-          {flying && <div className="plume"><i /><i /><i /></div>}
-          <Art className="rocket" url={active && flying ? "/animations/ufo.json" : null}
-            image="/orbit/rocket.webp" active={active && flying} loop />
-          {crashed && <Art className="burst" url="/animations/boom.json" active={active}
-            initialSegment={CRASH_BURST_SEGMENT} />}
-        </div>
+        {(flying || crashed) && (
+          <div className="craft">
+            {flying && <div className="plume"><i /><i /><i /></div>}
+            {flying && <Art className="rocket" url="/animations/ufo.json" active={active} loop />}
+            {crashed && <Art className="burst" url="/animations/boom.json" active={active}
+              initialSegment={CRASH_BURST_SEGMENT} />}
+          </div>
+        )
       </div>
       <div className="flight-readout">
         {!expanded && <h1>Rocket Crash</h1>}

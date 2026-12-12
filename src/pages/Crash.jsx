@@ -1,16 +1,14 @@
-import { useContext, useEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { useOutletContext } from "react-router-dom"
 import { formatStars } from "../utils/crashHelpers"
 import { getPlayerRank } from "../utils/playerRank"
 import { triggerHaptic } from "../utils/haptics"
 import { useUser } from "../context/UserContext"
-import { DepositContext, Wallet } from "../components/ui/Chrome"
 import { Icon, Star } from "../components/ui/Icons"
 
 const CRASH_BET_STORAGE_KEY = "ufo_crash_last_bet"
 
 export default function Crash() {
-  const deposit = useContext(DepositContext)
   const { user } = useUser()
 
   const savedCrashBet = useMemo(() => {
@@ -111,11 +109,6 @@ export default function Crash() {
     if (!user?.id || user.id === "—" || actionInFlightRef.current) return
     setActionError("")
 
-    if (isInsufficientBalance) {
-      deposit()
-      return
-    }
-
     if (canPlaceBet) {
       actionInFlightRef.current = true
       triggerHaptic("medium")
@@ -154,7 +147,7 @@ export default function Crash() {
     : isBetLoading || myBet?.status === "placing" ? "Отправляем…"
     : canCashout ? "Забрать"
     : myBet && isWaiting ? "Ставка принята"
-    : isInsufficientBalance ? "Пополнить"
+    : isInsufficientBalance ? "Недостаточно Stars"
     : isWaiting ? "Сделать ставку" : "Ставки закрыты"
 
   return (
@@ -172,7 +165,6 @@ export default function Crash() {
             : !isConnected ? (connectionStatus === "connecting" ? "Подключение…" : "Восстанавливаем связь…")
             : myBet?.status === "cashed_out" ? "Прибыль"
             : myBet ? "Ваша ставка" : "Ставка"}
-          <Wallet />
         </div>
         {observing ? <div className="closed"><Icon name="lock" size={17} />{guest ? "Ставки доступны в Telegram" : "Ставки закрыты"}</div> : (
           <div className="bet-actions">
@@ -184,7 +176,7 @@ export default function Crash() {
                 onFocus={handleBetFocus} onChange={handleBetChange} onBlur={handleBetBlur}
                 disabled={!isConnected || !isWaiting || !!myBet || isBetLoading} placeholder="Сумма" />
             </label>
-            <button type="button" className="action" disabled={!canPlaceBet && !canCashout && !isInsufficientBalance}
+            <button type="button" className="action" disabled={!canPlaceBet && !canCashout}
               onClick={handleMainAction} aria-busy={isCashoutLoading || isBetLoading}>{label}</button>
           </div>
         )}
