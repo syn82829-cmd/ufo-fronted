@@ -1,0 +1,127 @@
+/* Floating, separate matte-glass navigation inspired by Telegram's native controls. */
+.dock {
+  position: fixed;
+  z-index: 20;
+  left: 50%;
+  right: auto;
+  bottom: 0;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: flex-end;
+  gap: clamp(9px, 2.8vw, 13px);
+  width: min(100%, 520px);
+  height: calc(70px + max(12px, var(--inset-bottom)));
+  padding: 0 var(--pad) max(12px, var(--inset-bottom));
+  background: transparent;
+  border: none;
+  pointer-events: none;
+}
+.dock-panel, .dock-profile {
+  border: 1px solid rgba(201, 218, 253, .17);
+  background: linear-gradient(155deg, rgba(38, 42, 58, .77), rgba(13, 17, 30, .77));
+  -webkit-backdrop-filter: blur(26px) saturate(1.2);
+  backdrop-filter: blur(26px) saturate(1.2);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.13), 0 10px 28px rgba(0,0,0,.40);
+}
+.dock-panel {
+  min-width: 0;
+  flex: 1;
+  height: 68px;
+  border-radius: 999px;
+  overflow: hidden;
+  pointer-events: auto;
+  transition: transform .43s cubic-bezier(.22,.75,.22,1), opacity .32s ease, visibility .43s;
+  will-change: transform, opacity;
+}
+.dock-tabs { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); height: 100%; }
+.dock-tabs button {
+  position: relative;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 5px 1px 6px;
+  color: #a4afc4;
+  font-size: clamp(10px, 2.9vw, 12px);
+  font-weight: 580;
+  line-height: 1.15;
+  letter-spacing: -.025em;
+  white-space: nowrap;
+  transition: color .22s ease, opacity .22s ease;
+}
+.dock-tabs button svg { width: 23px; height: 23px; stroke-width: 1.9; }
+.dock-tabs button[aria-current="page"] { color: #f2f7ff; }
+.dock-tabs button[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  inset: 4px 8px;
+  background: radial-gradient(ellipse at 50% 0, rgba(203,210,255,.12), transparent 78%);
+  border-radius: 30px;
+  pointer-events: none;
+}
+.dock-tabs button > * { position: relative; }
+.dock-profile {
+  display: grid;
+  place-items: center;
+  flex: 0 0 68px;
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  padding: 0;
+  overflow: hidden;
+  position: relative;
+  pointer-events: auto;
+  transition: box-shadow .22s ease, border-color .22s ease;
+}
+.dock-profile[aria-current="page"] { border-color: rgba(130,192,255,.55); }
+.dock-profile-face, .dock-profile-up {
+  grid-area: 1 / 1;
+  display: grid;
+  place-items: center;
+  transition: opacity .27s ease, transform .36s var(--ease);
+}
+.dock-profile-face {
+  width: 51px;
+  height: 51px;
+  border: 3px solid #469dff;
+  border-radius: 50%;
+  overflow: hidden;
+  background: #202c41;
+  box-shadow: 0 0 0 2px rgba(68,147,255,.13), inset 0 0 13px #0308166e;
+}
+.dock-profile-face img { width: 100%; height: 100%; object-fit: cover; }
+.dock-profile-placeholder { display: grid; place-items: center; color: #c3d6f7; }
+.dock-profile-up {
+  position: absolute;
+  inset: 0;
+  color: #e4faff;
+  opacity: 0;
+  transform: translateY(9px) scale(.8);
+}
+.dock-profile-up svg { stroke-width: 2.2; }
+.dock-scrolled .dock-panel {
+  transform: translate3d(0, calc(100% + 30px), 0);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.dock-profile.is-to-top .dock-profile-face {
+  opacity: 0;
+  transform: translateY(-8px) scale(.75);
+}
+.dock-profile.is-to-top .dock-profile-up {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+@media (max-width: 360px) {
+  .dock { gap: 9px; }
+  .dock-panel { height: 62px; }
+  .dock-profile { flex-basis: 62px; width: 62px; height: 62px; }
+  .dock-profile-face { width: 47px; height: 47px; }
+  .dock-tabs button svg { width: 22px; height: 22px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dock-panel, .dock-profile-face, .dock-profile-up { transition: none; }
+}

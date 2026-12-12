@@ -30,19 +30,22 @@ export function DepositShortcut({ disabled = false }) {
   )
 }
 
-export function AccountBar({ title }) {
+export function AccountBar({ title, textOnly = false }) {
   const { user } = useUser()
   const navigate = useNavigate()
   const profile = useLocation().pathname === "/profile"
   const rank = getPlayerRank(user.casesOpened, user.crashGamesPlayed)
+  const identity = <span className="identity"><b>{user.username}</b><small>{rank.name}</small></span>
   return (
     <header className="account-bar">
-      {title ? <h1>{title}</h1> : (
+      {title ? <h1>{title}</h1> : textOnly ? (
+        <div className="profile-link account-identity">{identity}</div>
+      ) : (
         <button type="button" className="profile-link" aria-disabled={profile} onClick={() => { if (!profile) { triggerHaptic(); navigate("/profile") } }}>
           <span className="avatar">{user.photoUrl
             ? <img src={user.photoUrl} referrerPolicy="no-referrer" alt="" />
             : user.username.slice(0, 1).toUpperCase()}</span>
-          <span className="identity"><b>{user.username}</b><small>{rank.name}</small></span>
+          {identity}
         </button>
       )}
       <Wallet />

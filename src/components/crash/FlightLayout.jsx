@@ -13,7 +13,7 @@ export default function FlightLayout() {
   return (
     <main className={expanded ? "flight-shell expanded" : "flight-shell compact"}>
       <div className="scene-bar">
-        {expanded ? <PageHeader title="Rocket Crash" showDeposit /> : <AccountBar />}
+        {expanded ? <PageHeader title="Rocket Crash" showDeposit /> : <AccountBar textOnly />}
       </div>
       <CrashFlightStage expanded={expanded} crashState={game.crashState} connectionStatus={game.connectionStatus} />
       <Outlet context={game} />
