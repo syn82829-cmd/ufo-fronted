@@ -3,10 +3,19 @@
   min-height: calc(100svh - var(--inset-top)); padding: 0 var(--pad); text-align: center;
   --box: clamp(174px, min(var(--screen) * .61, (100svh - var(--inset-top) - var(--inset-bottom)) * .274), 280px);
 }
-.vault-sky { position: absolute; z-index: -1; inset: 0 0 auto; height: calc(var(--box) + 211px); overflow: hidden;
+.vault-sky {
+  position: absolute; z-index: -1; inset: 0 0 auto;
+  height: calc(var(--box) + 285px); overflow: hidden;
   background: radial-gradient(ellipse 66% 52% at 67% 49%, rgb(var(--tone) / .37), transparent),
-    radial-gradient(ellipse 45% 45% at 23% 60%, #334ab35c, transparent); }
-.vault-sky::after { content: ""; position: absolute; inset: 80% 0 0; background: linear-gradient(transparent, var(--bg)); }
+    radial-gradient(ellipse 45% 45% at 23% 60%, #334ab35c, transparent);
+  /* Both edges blend smoothly into the base canvas; no horizontal clipping seam. */
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 90px, #000 59%, transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0, #000 90px, #000 59%, transparent 100%);
+}
+.vault-sky::after {
+  content: ""; position: absolute; inset: 64% 0 0;
+  background: linear-gradient(transparent, var(--bg));
+}
 .vault-sky > i, .platform, .platform i {
   position: absolute; display: block; border-radius: 50%; border: 1px solid rgb(var(--tone) / .25);
 }

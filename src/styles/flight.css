@@ -13,6 +13,17 @@
   background: radial-gradient(ellipse 66% 70% at 79% 59%, #3b26ac76, transparent 90%),
     radial-gradient(ellipse 93% 87% at 58% 64%, #172f67, transparent), var(--bg);
 }
+.sky::before {
+  /* Dissolve the sky into the Telegram header rather than a hard full-width edge. */
+  content: ""; position: absolute; z-index: 4; inset: 0 0 auto;
+  height: clamp(90px, 26%, 140px); pointer-events: none;
+  background: linear-gradient(180deg,
+    var(--bg) 0%,
+    rgb(7 10 23 / .92) 19%,
+    rgb(7 10 23 / .57) 52%,
+    rgb(7 10 23 / .12) 84%,
+    transparent 100%);
+}
 .sky::after {
   content: ""; position: absolute; inset: 0;
   background: linear-gradient(transparent 84%, var(--bg)),
