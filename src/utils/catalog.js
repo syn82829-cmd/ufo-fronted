@@ -66,3 +66,19 @@ export function shortDrop(drop) {
   const full = displayDrop(drop)
   return shortNames[full] || full.replace(/^Clover Pin /, "")
 }
+
+
+// A value-based, per-case rarity *label*, never a probability or a prize weight.
+// A 0-weight item must remain explicitly unavailable to win.
+export function priceRarity(drop, drops) {
+  const price = Math.max(0, Number(drop?.priceStars) || 0)
+  const values = (drops || []).map(d => Number(d?.priceStars)).filter(n => Number.isFinite(n) && n > 0)
+  if (!values.length) return "Коллекционный"
+  const lower = values.filter(value => value < price).length
+  const relative = lower / Math.max(1, values.length - 1)
+  if (relative >= .9) return "Эксклюзивный"
+  if (relative >= .7) return "Легендарный"
+  if (relative >= .4) return "Редкий"
+  if (relative >= .2) return "Необычный"
+  return "Обычный"
+}

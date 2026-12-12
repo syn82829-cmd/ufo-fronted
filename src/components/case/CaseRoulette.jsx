@@ -1,15 +1,15 @@
 import { useLayoutEffect, useMemo, useRef } from "react"
-import { shortDrop, pickDemo } from "../../utils/catalog"
+import { shortDrop } from "../../utils/catalog"
+import { makeDisplayReel, REEL_WINNER_INDEX, REEL_DURATION_MS } from "../../utils/reelPresentation"
 import { centeredReelOffset, makeReelKeyframes, reelTravelProgress } from "../../utils/rouletteMotion"
 
-const winnerIndex = 24
-const duration = 3550
+const winnerIndex = REEL_WINNER_INDEX
+const duration = REEL_DURATION_MS
 
 export default function CaseRoulette({ winner, drops, onFinish }) {
   const view = useRef(null)
   const track = useRef(null)
-  const reel = useMemo(() => Array.from({ length: winnerIndex + 4 },
-    (_, index) => index === winnerIndex ? winner : pickDemo(drops)), [winner, drops])
+  const reel = useMemo(() => makeDisplayReel(drops, winner), [winner, drops])
 
   useLayoutEffect(() => {
     const node = track.current
@@ -68,12 +68,12 @@ export default function CaseRoulette({ winner, drops, onFinish }) {
   return (
     <section className="opening" role="status">
       <h2>Открытие кейса</h2>
-      <div className="reel" ref={view} aria-hidden="true">
+      <div className="reel" ref={view} aria-hidden="true" data-display-only="true">
         <div className="reel-track" ref={track}>
           {reel.map((drop, index) => (
             <div className="reel-slot" key={index}>
               <div className="reel-card">
-                {drop.png && <img src={"/drops/" + drop.png + ".webp"} alt="" />}
+                {drop.png && <img src={"/drops/" + drop.png + ".webp"} alt="" loading="eager" decoding="async" draggable={false} />}
                 <b>{shortDrop(drop)}</b>
               </div>
             </div>

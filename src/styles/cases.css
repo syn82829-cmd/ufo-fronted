@@ -135,3 +135,7 @@
 
 /* Keep the result environment, but remove the bottom planet during the spin. */
 .vault.theatre.opening-phase::after { display: none; }
+
+/* An unavailable collectible must never be shown with invented drop odds. */
+.prize-unavailable { color: #b7a5cb !important; }
+.prize-rarity { color: #c9b6ff; font-size: 10px; line-height: 1.15; }

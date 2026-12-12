@@ -1,6 +1,6 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { confirmedDrop, displayDrop, mergeCatalog, pickDemo, shortDrop } from "../src/utils/catalog.js"
+import { confirmedDrop, displayDrop, mergeCatalog, pickDemo, priceRarity, shortDrop } from "../src/utils/catalog.js"
 
 const drops = [
   { id: "unsh", png: "unsh", priceStars: 1306, name: "Witch Hat Nebula Mist", chance: 20 },
@@ -55,4 +55,15 @@ test("zero-chance drops stay visible in every case but cannot win demo rolls", (
     assert.equal(pickDemo(merged.purplehole.drops, () => value).id, "available")
   }
   assert.equal(pickDemo([complete[0], complete[2]]), null)
+})
+
+
+test("value-based rarity is separate from zero actual probability", () => {
+  const catalogue = [
+    { id: "cheap", priceStars: 100, chance: 80 },
+    { id: "medium", priceStars: 1500, chance: 20 },
+    { id: "unavailable", priceStars: 50000, chance: 0 },
+  ]
+  assert.equal(priceRarity(catalogue[2], catalogue), "Эксклюзивный")
+  assert.equal(pickDemo(catalogue, () => .99999).id, "medium")
 })

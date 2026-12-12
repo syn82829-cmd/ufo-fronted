@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { displayDrop, shortDrop } from "../../utils/catalog"
+import { displayDrop, shortDrop, priceRarity } from "../../utils/catalog"
 import { formatStars } from "../../utils/crashHelpers"
 import { useMotion } from "../../hooks/useMotion"
 import { triggerHaptic } from "../../utils/haptics"
@@ -23,9 +23,15 @@ export default function CaseDropsGrid({ drops, free }) {
               aria-pressed={active} onClick={() => { triggerHaptic(); setSelected(active ? null : d.id) }}>
               <Art image={'/drops/' + d.png + '.webp'} url={active ? d.lottie : null} active={active && motion} />
               <strong>{active ? displayDrop(d) : shortDrop(d)}</strong>
-              {!free && <small>{percent.format(d.chance / total)}</small>}
-              {active && <span className="prize-value"><Star />{formatStars(d.priceStars)}
-                {d.priceGems && <span>{d.priceGems} TON</span>}</span>}
+              {!free && <small className={d.chance === 0 ? "prize-unavailable" : ""}
+                title={d.chance === 0 ? "Шанс 0%. " + priceRarity(d, drops) + " по стоимости в этом кейсе" : undefined}>
+                {d.chance === 0 ? "Не выпадает" : percent.format(d.chance / total)}
+              </small>}
+              {active && <>
+                <span className="prize-value"><Star />{formatStars(d.priceStars)}
+                  {d.priceGems && <span>{d.priceGems} TON</span>}</span>
+                {d.chance === 0 && <span className="prize-rarity">Редкость: {priceRarity(d, drops)}</span>}
+              </>}
             </button>
           )
         })}
