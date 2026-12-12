@@ -132,3 +132,6 @@
   .reel-card { height: min(39svh, 190px); }
   .reel-card img { height: 66%; }
 }
+
+/* Keep the result environment, but remove the bottom planet during the spin. */
+.vault.theatre.opening-phase::after { display: none; }

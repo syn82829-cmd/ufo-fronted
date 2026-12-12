@@ -16,6 +16,7 @@ export default function Home() {
 
   return (
     <>
+      <div className="daily-gift-slot"><DailyGiftCard /></div>
       <section className="shelf">
         <div className="shelf-head">
           <h2>Кейсы</h2>
@@ -30,7 +31,6 @@ export default function Home() {
         {data ? <div className="catalog">
           {visible.map((item, index) => <CaseCard key={item.id} item={item} priority={index < 2} />)}
         </div> : <CatalogStatus />}
-        <DailyGiftCard />
         <LiveDrops />
       </section>
     </>

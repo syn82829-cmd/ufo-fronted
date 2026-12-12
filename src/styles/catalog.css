@@ -54,3 +54,7 @@
 .recent-drops { padding: 24px 0 0; }
 .recent-drops > div { gap: 8px; overflow: hidden; margin-top: 14px; }
 .recent-drops img { width: 12.5%; aspect-ratio: 1; }
+
+/* Place the daily claim between Rocket Crash and the case catalogue. */
+.daily-gift-slot { padding-inline: var(--pad); }
+.daily-gift-slot .daily-card { margin: 14px 0 8px; }

@@ -12,11 +12,17 @@ export default function DailyGiftCard() {
   const { user, isUserLoading } = useUser()
   const [visible, setVisible] = useState(false)
   useEffect(() => {
+    setVisible(false)
     if (isUserLoading || !user.id || user.id === "—") return
-    try { if (localStorage.getItem(hiddenKey) === today()) return } catch { /* Optional */ }
+    try {
+      if (localStorage.getItem(hiddenKey) === today()) return
+      const reserved = JSON.parse(localStorage.getItem("ufo_bonus_reserved_reward") || "null")
+      if (reserved && String(reserved.ownerId) === String(user.id) &&
+          Number(reserved.reservedUntil) > Date.now()) return
+    } catch { /* Optional local hint; the server remains authoritative. */ }
     let disposed = false
     getBonusState(user.id).then(data => {
-      if (!disposed) setVisible(!data.dailyGiftReservedToday && data.claimedCount < data.claimedLimit)
+      if (!disposed) setVisible(!data.dailyGiftReservedToday && Number(data.claimedCount) < Number(data.claimedLimit))
     }).catch(() => {})
     return () => { disposed = true }
   }, [isUserLoading, user.id])

@@ -6,7 +6,7 @@ import { CatalogStatus, useCatalog } from "../context/Catalog"
 import { confirmedDrop, pickDemo } from "../utils/catalog"
 import { triggerHaptic } from "../utils/haptics"
 import { formatStars } from "../utils/crashHelpers"
-import { DepositContext, PageHeader, Wallet } from "../components/ui/Chrome"
+import { DepositContext, PageHeader } from "../components/ui/Chrome"
 import { Star } from "../components/ui/Icons"
 import CaseRoulette from "../components/case/CaseRoulette"
 import CaseDropsGrid from "../components/case/CaseDropsGrid"
@@ -149,7 +149,7 @@ function CaseView({ item }) {
   }
 
   return (
-    <main className={'vault' + (busy ? ' theatre' : '')} style={{ "--tone": item.tone }}>
+    <main className={'vault' + (busy ? ' theatre' : '') + ((phase === "spinning" || phase === "preparing") ? ' opening-phase' : '')} style={{ "--tone": item.tone }}>
       <PageHeader title={item.name} disabled={busy} showDeposit />
       <div className="vault-sky" aria-hidden="true"><div className="constellation" /><i /><i /></div>
       {!item.free && <button className="mode-toggle" type="button" role="switch"
@@ -179,7 +179,6 @@ function CaseView({ item }) {
               <section className="case-controls">
                 {!item.free && <div className="case-cost"><span>Цена кейса</span>
                   <strong><Star />{formatStars(item.price)}</strong>
-                  {!demo && <Wallet />}
                 </div>}
                 {error ? <div role="alert" className="notice">
                   <p>{error}</p>
