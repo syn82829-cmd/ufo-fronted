@@ -5,28 +5,11 @@ import { createStarsInvoice } from "../api"
 import { useUser } from "../context/UserContext"
 import { triggerHaptic } from "../utils/haptics"
 
-const MIN_STARS = 250
-const MAX_STARS = 5000
-const BONUS_TIERS = Object.freeze([
-  { minAmount: 5000, percent: 30 },
-  { minAmount: 2500, percent: 25 },
-  { minAmount: 1000, percent: 20 },
-  { minAmount: 500, percent: 18 },
-  { minAmount: 250, percent: 15 },
-])
+import { MIN_STARS, MAX_STARS, BONUS_TIERS, getBonusPercent, getCreditAmount } from "../utils/starsDepositPresentation"
+
 const PRESETS = [...BONUS_TIERS].reverse()
 const formatStars = (value) => new Intl.NumberFormat("ru-RU").format(Number(value) || 0)
 const wait = (ms) => new Promise((resolve) => window.setTimeout(resolve, ms))
-
-function getBonusPercent(amount) {
-  const numericAmount = Math.max(0, Math.floor(Number(amount) || 0))
-  return BONUS_TIERS.find((tier) => numericAmount >= tier.minAmount)?.percent || 0
-}
-
-function getCreditAmount(amount) {
-  const numericAmount = Math.max(0, Math.floor(Number(amount) || 0))
-  return numericAmount + Math.floor(numericAmount * getBonusPercent(numericAmount) / 100)
-}
 
 function DepositMenu({ isOpen, onClose }) {
   const { user, refreshUser } = useUser()
