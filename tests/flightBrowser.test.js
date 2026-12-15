@@ -70,8 +70,18 @@ test("mobile home ↔ Crash keeps the same scene, gift and filter", {
     window.moves = []
     const animate = Element.prototype.animate
     Element.prototype.animate = function (frames, options) {
+      const animation = animate.call(this, frames, options)
       if (this.closest(".flight-shell")) window.moves.push([this.className, options.duration])
-      return animate.call(this, frames, options)
+      if (this.className === "craft-anchor") {
+        const times = []
+        const record = time => {
+          times.push(time)
+          if (animation.playState === "running") requestAnimationFrame(record)
+        }
+        requestAnimationFrame(record)
+        window.run = { animation, times }
+      }
+      return animation
     }
   })
   await page.goto(origin)
@@ -89,13 +99,43 @@ test("mobile home ↔ Crash keeps the same scene, gift and filter", {
   for (const part of ["craft-anchor", "horizon", "multiplier", "sky", "flight-lower"]) {
     assert.ok(moves.some(([name, ms]) => name === part && ms === 450), part + JSON.stringify(moves))
   }
+  // Complete a full trip first. An immediate back before the first frame
+  // has zero displacement and correctly needs no reverse animation.
+  const completedMove = async () => {
+    const metrics = await page.evaluate(async () => {
+      const { animation, times } = window.run
+      await animation.finished
+      return { samples: times.length, duration: animation.effect.getTiming().duration }
+    })
+    t.diagnostic("Chrome requestAnimationFrame " + JSON.stringify(metrics))
+  }
+  await completedMove()
   await page.evaluate(() => window.Telegram.WebApp.BackButton.back())
   await page.waitForSelector(".compact .daily-card")
+  await completedMove()
   await page.waitForFunction(() => document.querySelector(".multiplier").getAnimations().length === 0)
   assert.equal(await page.locator(".sort button").first().getAttribute("aria-pressed"), "true")
   assert.equal(await page.evaluate(() => window.rocket === document.querySelector(".rocket svg")), true)
   assert.equal(await page.evaluate(() => document.querySelector(".multiplier").getBoundingClientRect().top), home)
   assert.equal(await page.evaluate(() => window.moves.filter(([name]) => name === "craft-anchor").length), 2)
+  assert.equal(gifts, 1)
+
+  // Reverse part way through a transition, without relying on runner speed.
+  await page.locator(".flight-link").click()
+  await page.waitForSelector(".expanded .crash-controls")
+  await page.evaluate(() => {
+    for (const move of document.querySelectorAll(".craft-anchor, .sky, .multiplier")) {
+      for (const animation of move.getAnimations()) {
+        animation.pause()
+        animation.currentTime = 150
+      }
+    }
+    window.Telegram.WebApp.BackButton.back()
+  })
+  await page.waitForSelector(".compact .daily-card")
+  await completedMove()
+  assert.equal(await page.evaluate(() => window.rocket === document.querySelector(".rocket svg")), true)
+  assert.equal(await page.evaluate(() => window.moves.filter(([name]) => name === "craft-anchor").length), 4)
   assert.equal(gifts, 1)
   await page.locator(".flight-link").click()
   await page.locator(".game-bar .deposit-shortcut").click()
