@@ -1,8 +1,8 @@
+import { useTelegramBack } from "./hooks/useTelegramBack"
 import { lazy, Suspense, useState, useLayoutEffect, useEffect, useCallback } from "react"
-import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom"
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom"
 import { CatalogProvider } from "./context/Catalog"
 import { DepositContext } from "./components/ui/Chrome"
-import Home from "./pages/Home"
 import Crash from "./pages/Crash"
 import FlightLayout from "./components/crash/FlightLayout"
 import BottomNavigation from "./components/BottomNavigation"
@@ -16,6 +16,12 @@ const CasePage = lazy(() => import("./pages/CasePage"))
 
 function AppRoutes() {
   const location = useLocation()
+  const navigate = useNavigate()
+  const tab = ["/profile", "/giveaways", "/bonus"].includes(location.pathname)
+  useTelegramBack(tab, () => {
+    if (window.history.state?.idx > 0) navigate(-1)
+    else navigate("/", { replace: true })
+  })
   const [deposit, setDeposit] = useState(false)
   const openDeposit = useCallback(() => { triggerHaptic(); setDeposit(true) }, [])
 
@@ -44,8 +50,7 @@ function AppRoutes() {
     <DepositContext.Provider value={openDeposit}>
       <Suspense fallback={<div className="route-loader" role="status">Загрузка…</div>}>
         <Routes>
-          <Route element={<FlightLayout />}>
-            <Route index element={<Home />} />
+          <Route path="/" element={<FlightLayout />}>
             <Route path="crash" element={<Crash />} />
           </Route>
           <Route path="profile" element={<Profile />} />

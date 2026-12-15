@@ -27,9 +27,13 @@ export function interpolatedCrashMultiplier(state, elapsedSinceReceiptMs = 0) {
 
 // Presentation position grows smoothly from x1 to x20 without exposing
 // the undisclosed server-side crash point. Values past x20 remain on-screen.
-export function crashFlightPose(multiplier) {
+export function flightProgress(multiplier) {
   const safe = Math.max(1, Number(multiplier) || 1)
-  const progress = Math.min(1, Math.log(safe) / Math.log(20))
+  return Math.min(1, Math.log(safe) / Math.log(20))
+}
+
+export function crashFlightPose(multiplier) {
+  const progress = flightProgress(multiplier)
   const eased = 1 - Math.pow(1 - progress, 1.65)
   const arc = Math.sin(progress * Math.PI / 2) * 10
 

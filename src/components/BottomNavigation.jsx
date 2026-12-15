@@ -18,7 +18,8 @@ export default function BottomNavigation() {
   const [homeScrolled, setHomeScrolled] = useState(false)
   const frame = useRef(0)
   const isHome = pathname === "/"
-  const visible = isHome || links.some(([path]) => path === pathname) || pathname === "/profile"
+  const inFlight = pathname === "/crash" || pathname === "/crash/"
+  const visible = inFlight || isHome || links.some(([path]) => path === pathname) || pathname === "/profile"
   const toTop = isHome && homeScrolled
 
   useEffect(() => {
@@ -64,7 +65,8 @@ export default function BottomNavigation() {
   if (!visible) return null
 
   return (
-    <nav className={"dock" + (toTop ? " dock-scrolled" : "")} aria-label="Основная навигация">
+    <nav className={"dock" + (toTop ? " dock-scrolled" : "") + (inFlight ? " dock-away" : "")}
+      aria-hidden={inFlight} inert={inFlight ? "" : undefined} aria-label="Основная навигация">
       <div className="dock-panel" aria-hidden={toTop ? "true" : undefined}>
         <div className="dock-tabs">
           {links.map(([path, icon, label]) => (

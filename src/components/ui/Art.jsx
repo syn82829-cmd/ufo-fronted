@@ -19,17 +19,17 @@ function requestArt(url) {
 }
 
 // Show the local still while Lottie is loading or if a WebView refuses the file.
-function Art({ url, image, active, loop = false, className = "", initialSegment }) {
+function Art({ url, image, active, showStill = false, loop = false, className = "", initialSegment }) {
   const [animation, setAnimation] = useState(null)
   const lottie = useRef()
   useEffect(() => {
-    if (!active || !url) return
+    if ((!active && !showStill) || !url) return
     let disposed = false
     requestArt(url).then(data => {
       if (!disposed) setAnimation({ url, data })
     }).catch(() => {})
     return () => { disposed = true }
-  }, [url, active])
+  }, [url, active, showStill])
 
   useEffect(() => {
     if (!active) lottie.current?.pause()

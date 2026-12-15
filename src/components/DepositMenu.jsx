@@ -1,3 +1,4 @@
+import { useTelegramBack } from "../hooks/useTelegramBack"
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 
@@ -100,17 +101,6 @@ function DepositMenu({ isOpen, onClose }) {
     if (closeTimerRef.current !== null) window.clearTimeout(closeTimerRef.current)
   }, [])
 
-  if (!isOpen) return null
-
-  const numericAmount = Math.max(0, Math.floor(Number(amount || 0)))
-  const bonusPercent = getBonusPercent(numericAmount)
-  const creditAmount = getCreditAmount(numericAmount)
-  const canDeposit = user.id !== "—" && numericAmount >= MIN_STARS &&
-    numericAmount <= MAX_STARS &&
-    activeTab === "stars" &&
-    !isLoading
-  const editing = isEditing || keyboardVisible
-
   const dismissKeyboard = () => {
     inputRef.current?.blur()
     isEditingRef.current = false
@@ -124,6 +114,23 @@ function DepositMenu({ isOpen, onClose }) {
     setErrorText("")
     onCloseRef.current()
   }
+
+  useTelegramBack(isOpen, () => {
+    if (actionLockRef.current || isLoading) return
+    if (document.activeElement === inputRef.current) dismissKeyboard()
+    else closeSheet()
+  }, 2)
+
+  if (!isOpen) return null
+
+  const numericAmount = Math.max(0, Math.floor(Number(amount || 0)))
+  const bonusPercent = getBonusPercent(numericAmount)
+  const creditAmount = getCreditAmount(numericAmount)
+  const canDeposit = user.id !== "—" && numericAmount >= MIN_STARS &&
+    numericAmount <= MAX_STARS &&
+    activeTab === "stars" &&
+    !isLoading
+  const editing = isEditing || keyboardVisible
 
   // Close on an intentional backdrop pointer gesture only. In iOS Telegram,
   // keyboard opening/resize can dispatch clicks to the shifted backdrop; a
