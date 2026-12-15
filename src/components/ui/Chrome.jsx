@@ -1,3 +1,4 @@
+import { useTelegramBack } from "../../hooks/useTelegramBack"
 import { createContext, useContext } from "react"
 import { useLocation, useNavigate } from "react-router-dom"
 import { useUser } from "../../context/UserContext"
@@ -56,14 +57,17 @@ export function AccountBar({ title, textOnly = false }) {
 export function PageHeader({ title, disabled, expanded, onInfo, showDeposit = false }) {
   const navigate = useNavigate()
   const location = useLocation()
+  const goBack = () => {
+    if (disabled) return
+    triggerHaptic()
+    if (location.state?.fromHome) navigate(-1)
+    else navigate("/", { replace: true })
+  }
+  useTelegramBack(!disabled, goBack)
   return (
     <header className="detail-bar">
       <button type="button" className="icon-btn" disabled={disabled} aria-label="Назад"
-        onClick={() => {
-          triggerHaptic()
-          if (location.state?.fromHome) navigate(-1)
-          else navigate("/", { replace: true })
-        }}>
+        onClick={goBack}>
         <Icon name="back" />
       </button>
       <h1>{title}</h1>

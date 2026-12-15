@@ -4,10 +4,11 @@ import { triggerHaptic } from "../utils/haptics"
 import { formatStars } from "../utils/crashHelpers"
 import { Star } from "./ui/Icons"
 
-function CaseCard({ item, priority }) {
+function CaseCard({ item, index }) {
   const navigate = useNavigate()
+  const priority = index < 2
   return (
-    <button className="cover" type="button" style={{ "--tone": item.tone }}
+    <button className="cover" type="button" style={{ "--tone": item.tone, "--glint-delay": -(index * 5 % 14) * .64 + "s" }}
       onClick={event => {
         triggerHaptic()
         const rect = event.currentTarget.querySelector(".cover-img").getBoundingClientRect()

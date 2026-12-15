@@ -1,3 +1,4 @@
+import { useTelegramBack } from "../hooks/useTelegramBack"
 import { useEffect, useState } from "react"
 import {
   checkBonusChannel,
@@ -29,6 +30,7 @@ function Profile() {
   const [bonusLockedItem, setBonusLockedItem] = useState(null)
   const [bonusTimeLeftMs, setBonusTimeLeftMs] = useState(0)
   const [isBonusSheetOpen, setIsBonusSheetOpen] = useState(false)
+  useTelegramBack(isBonusSheetOpen, () => setIsBonusSheetOpen(false), 1)
   const [bonusState, setBonusState] = useState(null)
   const [isCheckingChannel, setIsCheckingChannel] = useState(false)
 

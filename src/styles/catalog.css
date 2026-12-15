@@ -58,3 +58,19 @@
 /* Place the daily claim between Rocket Crash and the case catalogue. */
 .daily-gift-slot { padding-inline: var(--pad); }
 .daily-gift-slot .daily-card { margin: 14px 0 8px; }
+
+/* Stagger a short reflection across the top rim of each card. */
+@media (prefers-reduced-motion: no-preference) {
+  .cover-art::before {
+    content: ""; position: absolute; top: -1px; left: 0; width: 52%; height: 7px;
+    pointer-events: none; opacity: 0;
+    background: radial-gradient(ellipse at 50% 20%, #e1ffffbf, #b9f1ff36 30%, transparent 70%);
+    animation: rim-glint 8.96s var(--glint-delay) linear infinite;
+  }
+  .expanded .cover-art::before { animation-play-state: paused; }
+}
+@keyframes rim-glint {
+  0% { opacity: 0; transform: translateX(-100%); }
+  2.8% { opacity: .8; }
+  6%, 100% { opacity: 0; transform: translateX(200%); }
+}

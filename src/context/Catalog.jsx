@@ -5,6 +5,8 @@ import { mergeCatalog } from "../utils/catalog"
 const Catalog = createContext(null)
 
 export function CatalogProvider({ children }) {
+  const [cheap, setCheap] = useState(false)
+  const [free, setFree] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const [data, setData] = useState(null)
   const [failed, setFailed] = useState(false)
@@ -29,7 +31,7 @@ export function CatalogProvider({ children }) {
       controller.abort()
     }
   }, [attempt])
-  return <Catalog.Provider value={{ data, failed, reload }}>{children}</Catalog.Provider>
+  return <Catalog.Provider value={{ data, failed, reload, cheap, setCheap, free, setFree }}>{children}</Catalog.Provider>
 }
 
 export const useCatalog = () => useContext(Catalog)

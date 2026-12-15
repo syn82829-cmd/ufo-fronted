@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { memo } from "react"
 import { CatalogStatus, useCatalog } from "../context/Catalog"
 import { triggerHaptic } from "../utils/haptics"
 import { Icon } from "../components/ui/Icons"
@@ -6,10 +6,8 @@ import CaseCard from "../components/CaseCard"
 import DailyGiftCard from "../components/DailyGiftCard"
 import LiveDrops from "../components/LiveDrops"
 
-export default function Home() {
-  const { data } = useCatalog()
-  const [cheap, setCheap] = useState(false)
-  const [free, setFree] = useState(false)
+function Home() {
+  const { data, cheap, setCheap, free, setFree } = useCatalog()
   const visible = Object.values(data || {})
     .filter(item => !free || item.free)
     .sort((a, b) => cheap ? a.price - b.price : b.price - a.price)
@@ -29,10 +27,12 @@ export default function Home() {
           </div>
         </div>
         {data ? <div className="catalog">
-          {visible.map((item, index) => <CaseCard key={item.id} item={item} priority={index < 2} />)}
+          {visible.map((item, index) => <CaseCard key={item.id} item={item} index={index} />)}
         </div> : <CatalogStatus />}
         <LiveDrops />
       </section>
     </>
   )
 }
+
+export default memo(Home)
