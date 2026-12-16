@@ -163,7 +163,6 @@ function CaseView({ item }) {
             <>
               <CaseDropsGrid drops={item.drops} preview />
               <section className="case-controls">
-                <p>Подпишитесь на наш канал в Telegram. Содержимое кейса доступно для просмотра; выдача приза пока не предусмотрена.</p>
                 <button type="button" className="action violet" onClick={() => {
                   triggerHaptic()
                   const tg = window.Telegram?.WebApp
