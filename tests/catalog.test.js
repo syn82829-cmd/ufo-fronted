@@ -94,3 +94,16 @@ test("small positive real percentages remain visibly nonzero", () => {
   assert.equal(formatDetailedPercent(0.00000003), "<0,000001%")
   assert.equal(formatDetailedPercent(15.234567), "15,23%")
 })
+
+
+test("subscription case is free, previews all shared gifts and has the requested channel URL", () => {
+  const cases = mergeCatalog({ version: "v1", cases: [{ id: "purplehole", price: 699, drops }] })
+  const item = cases["3friends"]
+  assert.equal(item.name, "За подписку")
+  assert.equal(item.type, "subscription")
+  assert.equal(item.free, true)
+  assert.equal(item.price, 0)
+  assert.equal(item.channelUrl, "https://t.me/giftsonchannel")
+  assert.equal(new Set(item.drops.map(d => d.id)).size, item.drops.length)
+  for (const id of ["diamond", "dring", "cup", "rock", "podarok"]) assert.ok(item.drops.some(d => d.id === id))
+})
