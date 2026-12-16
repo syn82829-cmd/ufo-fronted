@@ -24,8 +24,7 @@ export default function CaseDropsGrid({ drops, headerAction, preview = false }) 
               <Art image={'/drops/' + d.png + '.webp'} url={active ? d.lottie : null} active={active && motion} />
               <strong>{active ? displayDrop(d) : shortDrop(d)}</strong>
               <span className="prize-value"><Star />{formatStars(d.priceStars)}
-                {d.priceGems && <span>{d.priceGems} TON</span>}
-                {!preview && d.chance === 0 && <span aria-label="Шанс выпадения: 0%">0%</span>}</span>
+                {d.priceGems && <span>{d.priceGems} TON</span>}</span>
             </button>
           )
         })}
