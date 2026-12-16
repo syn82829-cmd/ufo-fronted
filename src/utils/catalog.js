@@ -11,7 +11,7 @@ export function mergeCatalog(data) {
     const [name, file, tone] = cover
     result[entry.id] = {
       ...entry, name, tone, image: "/orbit/" + file, drops,
-      version: data.version, free: entry.type === "invite",
+      version: data.version, free: entry.type === "invite" || entry.type === "subscription",
     }
   }
   if (Object.keys(result).length < 2) throw new Error("Empty catalogue")

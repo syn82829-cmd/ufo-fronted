@@ -14,17 +14,16 @@ export const covers = {
   "darkenergy": ["Dark Energy", "singularity.webp", "101 113 251"],
   "matrix": ["The Matrix", "matrix.webp", "33 235 135"],
   "bigbang": ["The Big Bang", "bigbang.webp", "255 99 78"],
-  "3friends": ["For 3 Friends", "3friends.webp", "240 130 200"],
+  "3friends": ["За подписку", "3friends.webp", "240 130 200"],
 }
 
 export const inviteCase = {
   id: "3friends",
-  name: "For 3 Friends",
+  name: "За подписку",
   image: "/cases/3friends.webp",
   price: 0,
-  type: "invite",
-  invitesRequired: 3,
-  requireChannel: true,
+  type: "subscription",
+  channelUrl: "https://t.me/giftsonchannel",
   inviteLottie: "/animations/3friends/mrms.json",
   drops: [
     {
@@ -61,6 +60,24 @@ export const inviteCase = {
       priceStars: 300,
       png: "star",
       lottie: null,
+    },
+    {
+      id: "diamond",
+      name: "Diamond",
+      chance: 1,
+      priceStars: 100,
+      priceGems: "0,8",
+      png: "diamond",
+      lottie: "/animations/spacetrash/diamond.json",
+    },
+    {
+      id: "rock",
+      name: "Rocket",
+      chance: 2,
+      priceStars: 50,
+      priceGems: "0,3",
+      png: "rock",
+      lottie: "/animations/spacetrash/rock.json",
     },
     {
       id: "cup",

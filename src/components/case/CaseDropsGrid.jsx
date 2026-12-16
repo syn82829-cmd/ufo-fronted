@@ -6,13 +6,13 @@ import { triggerHaptic } from "../../utils/haptics"
 import Art from "../ui/Art"
 import { Star } from "../ui/Icons"
 
-export default function CaseDropsGrid({ drops, headerAction }) {
+export default function CaseDropsGrid({ drops, headerAction, preview = false }) {
   const [selected, setSelected] = useState(null)
   const motion = useMotion()
   return (
     <section className="contents">
       <div className={"contents-heading" + (headerAction ? " has-demo-toggle" : "")}>
-        <h2>Возможный выигрыш</h2>
+        <h2>{preview ? "Содержимое кейса" : "Возможный выигрыш"}</h2>
         {headerAction}
       </div>
       <div className="prizes">
@@ -25,6 +25,7 @@ export default function CaseDropsGrid({ drops, headerAction }) {
               <strong>{active ? displayDrop(d) : shortDrop(d)}</strong>
               <span className="prize-value"><Star />{formatStars(d.priceStars)}
                 {d.priceGems && <span>{d.priceGems} TON</span>}</span>
+              {!preview && d.chance === 0 && <span className="prize-value">Недоступен для выпадения</span>}
             </button>
           )
         })}

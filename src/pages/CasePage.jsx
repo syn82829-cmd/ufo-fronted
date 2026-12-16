@@ -41,6 +41,7 @@ function CaseView({ item }) {
     try { return !item.free && localStorage.getItem("ufo_demo_mode") === "true" }
     catch { return false }
   })
+  const subscription = item.type === "subscription"
   const guest = !isUserLoading && user.id === "—"
   const demo = !item.free && (guest || demoPreference)
   const busy = phase !== "idle"
@@ -63,12 +64,12 @@ function CaseView({ item }) {
   }, [location.key])
 
   const readInvite = useCallback(async () => {
-    if (!item.free || isUserLoading) return
+    if (!item.free || subscription || isUserLoading) return
     if (user.id === "—") return setInvite({ unavailable: true })
     setInvite(null)
     try { setInvite(await getFreeCaseState({ telegram_id: user.id, caseId: item.id })) }
     catch { setInvite({ unavailable: true }) }
-  }, [item.free, item.id, user.id, isUserLoading])
+  }, [item.free, subscription, item.id, user.id, isUserLoading])
   useEffect(() => { readInvite() }, [readInvite])
 
   const switchMode = () => {
@@ -80,7 +81,7 @@ function CaseView({ item }) {
   }
 
   const open = async () => {
-    if (locked.current || busy || (!demo && isUserLoading) || (item.free && !invite?.canOpen)) return
+    if (subscription || locked.current || busy || (!demo && isUserLoading) || (item.free && !invite?.canOpen)) return
     if (needsStars) return deposit()
     locked.current = true
     triggerHaptic("medium")
@@ -158,7 +159,20 @@ function CaseView({ item }) {
             <div className="platform"><i /><i /></div>
             <img className="vault-cover" ref={cover} src={item.image} alt={item.name} />
           </div>
-          {item.free && !invite?.canOpen ? (
+          {subscription ? (
+            <>
+              <CaseDropsGrid drops={item.drops} preview />
+              <section className="case-controls">
+                <p>Подпишитесь на наш канал в Telegram. Содержимое кейса доступно для просмотра; выдача приза пока не предусмотрена.</p>
+                <button type="button" className="action violet" onClick={() => {
+                  triggerHaptic()
+                  const tg = window.Telegram?.WebApp
+                  if (tg?.openTelegramLink) tg.openTelegramLink(item.channelUrl)
+                  else window.open(item.channelUrl, "_blank", "noopener,noreferrer")
+                }}>Подписаться на канал</button>
+              </section>
+            </>
+          ) : item.free && !invite?.canOpen ? (
             <section className="invite-state">
               {!invite ? <p>Проверяем условия…</p>
                 : invite.unavailable ? <><p>Бесплатный кейс пока недоступен.</p>
